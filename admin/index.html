@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.emailjs.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070809">
+<title>Admin Panel</title>
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<script type="module" src="../assets/js/admin.js"></script>
+</head>
+<body>
+<noscript><p class="notice notice-error">The admin panel needs JavaScript.</p></noscript>
+
+<main class="login" id="loginView" aria-label="Sign in" hidden>
+  <form class="card login-card" id="loginForm" novalidate>
+    <div class="login-head">
+      <img src="../favicon.svg" alt="" width="44" height="44">
+      <div>
+        <h1>Admin Panel</h1>
+        <p class="muted">Sign in with a GitHub access token that can edit this website's repository.</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field"><label for="ghOwner">GitHub username</label><input class="input" id="ghOwner" type="text" autocomplete="off" required spellcheck="false"></div>
+      <div class="field"><label for="ghRepo">Repository</label><input class="input" id="ghRepo" type="text" required spellcheck="false"></div>
+      <div class="field"><label for="ghBranch">Branch</label><input class="input" id="ghBranch" type="text" value="main" required spellcheck="false"></div>
+    </div>
+    <div class="field">
+      <label for="ghToken">Access token</label>
+      <input class="input" id="ghToken" type="password" autocomplete="one-time-code" data-lpignore="true" data-1p-ignore required spellcheck="false">
+      <p class="hint">Use a <strong>fine-grained personal access token</strong> limited to this one repository with <strong>Contents: Read and write</strong> permission. The token is never saved in the website.</p>
+    </div>
+    <label class="check"><input type="checkbox" id="ghRemember"> Keep me signed in until this tab is closed</label>
+    <button class="btn btn-primary" type="submit" id="loginBtn">Sign in</button>
+    <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
+  </form>
+</main>
+
+<div class="app" id="appView" hidden>
+  <header class="topbar">
+    <h1 class="topbar-brand"><img src="../favicon.svg" alt="" width="30" height="30"><span>Admin Panel</span></h1>
+    <div class="topbar-actions">
+      <span class="pill" id="dirtyPill" hidden>Unsaved changes</span>
+      <a class="btn btn-ghost btn-small" href="../" target="_blank" rel="noopener">View site ↗</a>
+      <button class="btn btn-primary btn-small" type="button" id="publishBtn">Publish changes</button>
+      <button class="btn btn-ghost btn-small" type="button" id="logoutBtn">Sign out</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav class="sidebar" aria-label="Admin sections"><ul id="sectionNav"></ul></nav>
+    <main class="editor" id="editor" aria-label="Editor" tabindex="-1"></main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+</body>
+</html>

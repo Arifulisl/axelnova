@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "site": {
+    "name": "Axel Nova",
+    "logoAccent": "AX",
+    "logoRest": "EL NOVA",
+    "url": "https://arifulisl.github.io/axelnova/",
+    "title": "Axel Nova | 3D Designer & Visualization Artist",
+    "description": "Portfolio of Axel Nova, a 3D designer in Dhaka, Bangladesh, creating photorealistic product renders, interior visualization and 3D environments.",
+    "shareImage": "images/racing-tire.webp",
+    "footerText": "All rights reserved."
+  },
+  "hero": {
+    "badge": "Available for projects",
+    "line1": "Crafting",
+    "highlight": "Axel's",
+    "line3": "3D Worlds",
+    "subtitle": "3D designer specializing in photorealistic product visualization, interior rendering and environment design for brands, studios and campaigns.",
+    "primaryButton": "View Projects",
+    "secondaryButton": "3D Viewer",
+    "stats": [
+      { "value": "12+", "label": "Years" },
+      { "value": "200+", "label": "Projects" },
+      { "value": "40+", "label": "Clients" }
+    ]
+  },
+  "projects": [
+    {
+      "id": "dining-interior",
+      "title": "Warm Dining Interior",
+      "summary": "Photorealistic interior visualization of a sunlit dining room.",
+      "details": "A complete interior scene with natural daylight, soft shadows and detailed materials: oak furniture, linen tablecloth, a crystal chandelier and indoor plants. Built to show how the space feels before it is furnished.",
+      "tags": ["Interior", "Blender", "Cycles"],
+      "client": "",
+      "images": ["images/dining-interior.webp"],
+      "thumb": "images/dining-interior-thumb.webp"
+    },
+    {
+      "id": "racing-tire",
+      "title": "Racing Tire Showcase",
+      "summary": "Studio product render of a racing tire on a display stand.",
+      "details": "Product visualization with accurate rubber, alloy and lacquered wood materials. Lighting and depth of field were tuned to give the product a premium showroom look suitable for advertising.",
+      "tags": ["Product", "Blender", "Substance"],
+      "client": "",
+      "images": ["images/racing-tire.webp"],
+      "thumb": "images/racing-tire-thumb.webp"
+    },
+    {
+      "id": "perfume-still-life",
+      "title": "Perfume Still Life",
+      "summary": "Editorial still life of perfume bottles with natural leaf shadows.",
+      "details": "A brand campaign shot built entirely in 3D: glass and metal bottle materials, printed paper, a fountain pen and soft gobo shadows from leaves to create a calm, natural mood.",
+      "tags": ["Product", "Lighting", "Blender"],
+      "client": "",
+      "images": ["images/perfume-still-life.webp"],
+      "thumb": "images/perfume-still-life-thumb.webp"
+    }
+  ],
+  "viewer": {
+    "featuredModel": "",
+    "featuredTitle": ""
+  },
+  "about": {
+    "firstName": "Axel",
+    "lastName": "Nova",
+    "bio": "3D designer specializing in photorealistic product visualization, interior rendering and environment design for brands, studios and campaigns.",
+    "location": "Dhaka, Bangladesh",
+    "skillsTitle": "Software Proficiency",
+    "skills": [
+      { "name": "Blender", "level": 98 },
+      { "name": "ZBrush", "level": 92 },
+      { "name": "Substance Painter", "level": 90 },
+      { "name": "Maya", "level": 88 },
+      { "name": "Unreal Engine", "level": 85 },
+      { "name": "Photoshop", "level": 82 }
+    ]
+  },
+  "services": [
+    { "icon": "◈", "title": "Product Visualization", "text": "Photorealistic renders that sell before the product exists." },
+    { "icon": "◉", "title": "Environment Design", "text": "Immersive worlds for games, film and virtual production." },
+    { "icon": "◍", "title": "Character Modeling", "text": "Detailed hero and NPC characters ready for any pipeline." },
+    { "icon": "◇", "title": "Interior Visualization", "text": "Lifelike interior renders for architects, developers and designers." }
+  ],
+  "testimonials": [
+    { "quote": "Absolute masterclass in 3D craft. Delivered beyond expectations.", "name": "Aria Chen", "role": "Creative Director, Neon Studios" },
+    { "quote": "The asset quality was AAA from day one.", "name": "Marcus Webb", "role": "Game Director, Vertex Labs" }
+  ],
+  "contact": {
+    "heading1": "Let's Build",
+    "heading2": "Something",
+    "heading3": "Extraordinary",
+    "email": "arifulislamrifat3456@gmail.com",
+    "location": "Dhaka, Bangladesh",
+    "whatsapp": "8801880451437"
+  },
+  "social": [
+    { "label": "Behance", "url": "https://www.behance.net/axelnova" },
+    { "label": "ArtStation", "url": "https://www.artstation.com/axelnova" },
+    { "label": "Instagram", "url": "https://www.instagram.com/axelnova" },
+    { "label": "LinkedIn", "url": "https://www.linkedin.com/in/axelnova" }
+  ],
+  "emailjs": {
+    "publicKey": "",
+    "serviceId": "",
+    "templateId": ""
+  }
+}
