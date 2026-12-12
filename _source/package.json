@@ -2,7 +2,9 @@
   "name": "axelnova-site",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs" },
-  "dependencies": { "@emailjs/browser": "^5.0.3", "three": "^0.187.0" },
-  "devDependencies": { "esbuild": "^0.25.0" }
+  "dependencies": {
+    "@emailjs/browser": "^5.0.3",
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
 }

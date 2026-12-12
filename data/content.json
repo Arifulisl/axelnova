@@ -1,176 +1,452 @@
 {
-  "version": 1,
+  "version": 2,
   "site": {
     "name": "Axel Nova",
     "logoAccent": "AX",
     "logoRest": "EL NOVA",
     "url": "https://arifulisl.github.io/axelnova/",
-    "title": "Axel Nova | 3D Designer & Visualization Artist",
-    "description": "Portfolio of Axel Nova, a 3D designer in Dhaka, Bangladesh, creating photorealistic product renders, interior visualization and 3D environments.",
-    "shareImage": "images/racing-tire.webp",
+    "title": "Axel Nova | 3D Print Design, CNC Relief & 3D Animation Studio",
+    "description": "Axel Nova is a 3D design studio in Dhaka, Bangladesh: print-ready 3D models, CNC relief and mold design, ancient coin replicas, product visualization and 3D animation.",
+    "shareImage": "images/ancient-coin-relief.webp",
     "footerText": "All rights reserved.",
-    "logoVersion": 1796964752231
+    "googleVerification": "",
+    "analytics": {
+      "goatcounter": ""
+    }
   },
   "hero": {
-    "badge": "Available for projects",
-    "line1": "Crafting",
-    "highlight": "Axel's",
-    "line3": "3D Worlds",
-    "subtitle": "3D designer specializing in photorealistic product visualization, interior rendering and environment design for brands, studios and campaigns.",
-    "primaryButton": "View Projects",
-    "secondaryButton": "3D Viewer",
+    "badge": "3D Design Studio · Taking new projects",
+    "line1": "Ideas",
+    "highlight": "Shaped",
+    "line3": "in 3D",
+    "subtitle": "Print-ready 3D models, CNC relief and mold design, product visuals and 3D animation for makers, gift brands and manufacturers.",
+    "primaryButton": "See the Work",
+    "secondaryButton": "Get a Quote",
+    "model": "models/ancient-coin-relief.glb",
+    "modelUnit": "m",
     "stats": [
       {
-        "value": "12+",
-        "label": "Years"
+        "value": "10+",
+        "label": "File formats"
       },
       {
-        "value": "200+",
-        "label": "Projects"
+        "value": "24h",
+        "label": "Reply time"
       },
       {
-        "value": "40+",
-        "label": "Clients"
+        "value": "100%",
+        "label": "Print-ready files"
       }
     ]
   },
+  "categories": [
+    {
+      "id": "3d-print",
+      "label": "3D Print"
+    },
+    {
+      "id": "cnc",
+      "label": "CNC & Molds"
+    },
+    {
+      "id": "animation",
+      "label": "Animation"
+    },
+    {
+      "id": "visualization",
+      "label": "Visualization"
+    }
+  ],
   "projects": [
     {
-      "id": "dining-interior",
+      "slug": "ancient-coin-relief",
+      "title": "Ancient Coin Relief for CNC",
+      "category": "cnc",
+      "client": "Sample client",
+      "year": "2026",
+      "summary": "A high-detail relief of an ancient coin, prepared for CNC carving and mold making.",
+      "tags": [
+        "ZBrush",
+        "Blender",
+        "CNC"
+      ],
+      "images": [
+        "images/ancient-coin-relief.webp",
+        "images/ancient-coin-relief-clay.webp"
+      ],
+      "thumb": "images/ancient-coin-relief-thumb.webp",
+      "challenge": "Sample text: the client had only worn photos of an old coin and needed a clean, accurate relief that a CNC machine could cut without breaking small details.",
+      "solution": "Sample text: I sculpted the relief at real size (40 mm), kept every detail above the tool size, added a draft angle for easy mold release and exported a watertight mesh plus a height map.",
+      "result": "Sample text: the first CNC cut matched the design, and the mold released cleanly. Replace this with your real project story from the admin panel.",
+      "beforeAfter": {
+        "title": "Clay model vs final render",
+        "before": "images/ancient-coin-relief-clay.webp",
+        "after": "images/ancient-coin-relief.webp",
+        "beforeLabel": "Clay",
+        "afterLabel": "Final"
+      },
+      "models": [
+        {
+          "title": "Coin relief",
+          "file": "models/ancient-coin-relief.glb",
+          "unit": "m",
+          "hotspots": [
+            {
+              "label": "Center emblem",
+              "text": "Sample note: the deepest relief area, sculpted so a 0.5 mm ball-nose tool can reach every detail.",
+              "position": [
+                0,
+                0.0044,
+                0
+              ],
+              "normal": [
+                0,
+                1,
+                0
+              ]
+            },
+            {
+              "label": "Bead border",
+              "text": "Sample note: each bead is larger than the tool size, so none break during cutting.",
+              "position": [
+                0.0165,
+                0.0034,
+                0.0045
+              ],
+              "normal": [
+                0,
+                1,
+                0
+              ]
+            },
+            {
+              "label": "Edge & draft",
+              "text": "Sample note: a small draft angle on the edge helps the cast release from the mold.",
+              "position": [
+                0,
+                0.0015,
+                0.02
+              ],
+              "normal": [
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "video": ""
+    },
+    {
+      "slug": "twisted-hex-container",
+      "title": "Twisted Hex Gift Container",
+      "category": "3d-print",
+      "client": "Sample client",
+      "year": "2026",
+      "summary": "A twisted hexagon container designed for FDM printing without supports.",
+      "tags": [
+        "Fusion 360",
+        "3D Print",
+        "STL"
+      ],
+      "images": [
+        "images/twisted-hex-container.webp"
+      ],
+      "thumb": "images/twisted-hex-container-thumb.webp",
+      "challenge": "Sample text: a gift brand wanted a stylish container that prints fast, with no supports and walls strong enough to ship.",
+      "solution": "Sample text: a 60° twisted hexagon with 2.2 mm walls and a 3 mm base, so every overhang stays under 45°. The file is checked and ready for the slicer.",
+      "result": "Sample text: prints in one go on a standard FDM printer. Replace this text from the admin panel.",
+      "beforeAfter": {},
+      "models": [
+        {
+          "title": "Container (STL)",
+          "file": "models/twisted-hex-container.stl",
+          "unit": "mm",
+          "hotspots": []
+        }
+      ],
+      "video": ""
+    },
+    {
+      "slug": "dining-interior",
       "title": "Warm Dining Interior",
+      "category": "visualization",
+      "client": "",
+      "year": "",
       "summary": "Photorealistic interior visualization of a sunlit dining room.",
-      "details": "A complete interior scene with natural daylight, soft shadows and detailed materials: oak furniture, linen tablecloth, a crystal chandelier and indoor plants. Built to show how the space feels before it is furnished.",
       "tags": [
         "Interior",
         "Blender",
         "Cycles"
       ],
-      "client": "",
       "images": [
         "images/dining-interior.webp"
       ],
-      "thumb": "images/dining-interior-thumb.webp"
+      "thumb": "images/dining-interior-thumb.webp",
+      "challenge": "",
+      "solution": "A complete interior scene with natural daylight, soft shadows and detailed materials: oak furniture, linen tablecloth, a crystal chandelier and indoor plants. Built to show how the space feels before it is furnished.",
+      "result": "",
+      "beforeAfter": {},
+      "models": [],
+      "video": ""
     },
     {
-      "id": "racing-tire",
+      "slug": "racing-tire",
       "title": "Racing Tire Showcase",
+      "category": "visualization",
+      "client": "",
+      "year": "",
       "summary": "Studio product render of a racing tire on a display stand.",
-      "details": "Product visualization with accurate rubber, alloy and lacquered wood materials. Lighting and depth of field were tuned to give the product a premium showroom look suitable for advertising.",
       "tags": [
         "Product",
         "Blender",
         "Substance"
       ],
-      "client": "",
       "images": [
         "images/racing-tire.webp"
       ],
-      "thumb": "images/racing-tire-thumb.webp"
+      "thumb": "images/racing-tire-thumb.webp",
+      "challenge": "",
+      "solution": "Product visualization with accurate rubber, alloy and lacquered wood materials. Lighting and depth of field were tuned to give the product a premium showroom look suitable for advertising.",
+      "result": "",
+      "beforeAfter": {},
+      "models": [],
+      "video": ""
     },
     {
-      "id": "perfume-still-life",
+      "slug": "perfume-still-life",
       "title": "Perfume Still Life",
+      "category": "visualization",
+      "client": "",
+      "year": "",
       "summary": "Editorial still life of perfume bottles with natural leaf shadows.",
-      "details": "A brand campaign shot built entirely in 3D: glass and metal bottle materials, printed paper, a fountain pen and soft gobo shadows from leaves to create a calm, natural mood.",
       "tags": [
         "Product",
         "Lighting",
         "Blender"
       ],
-      "client": "",
       "images": [
         "images/perfume-still-life.webp"
       ],
-      "thumb": "images/perfume-still-life-thumb.webp"
+      "thumb": "images/perfume-still-life-thumb.webp",
+      "challenge": "",
+      "solution": "A brand campaign shot built entirely in 3D: glass and metal bottle materials, printed paper, a fountain pen and soft gobo shadows from leaves to create a calm, natural mood.",
+      "result": "",
+      "beforeAfter": {},
+      "models": [],
+      "video": ""
     }
   ],
-  "viewer": {
-    "featuredModel": "",
-    "featuredTitle": ""
-  },
-  "about": {
-    "firstName": "Axel",
-    "lastName": "Nova",
-    "bio": "3D designer specializing in photorealistic product visualization, interior rendering and environment design for brands, studios and campaigns.",
-    "location": "Dhaka, Bangladesh",
-    "skillsTitle": "Software Proficiency",
-    "skills": [
-      {
-        "name": "Blender",
-        "level": 98
-      },
-      {
-        "name": "ZBrush",
-        "level": 92
-      },
-      {
-        "name": "Substance Painter",
-        "level": 90
-      },
-      {
-        "name": "Maya",
-        "level": 88
-      },
-      {
-        "name": "Unreal Engine",
-        "level": 85
-      },
-      {
-        "name": "Photoshop",
-        "level": 82
-      }
-    ]
-  },
+  "industries": [
+    {
+      "icon": "🎁",
+      "title": "Gift & Souvenir Brands",
+      "text": "Custom gift items, containers, keychains and shadow-text ribbons, ready for 3D printing."
+    },
+    {
+      "icon": "🪙",
+      "title": "Coin & Jewelry Makers",
+      "text": "Coin replicas, medals and relief designs for CNC carving, casting and molds."
+    },
+    {
+      "icon": "⚙",
+      "title": "CNC & Mold Workshops",
+      "text": "Clean relief models, height maps and mold-ready files that cut right the first time."
+    },
+    {
+      "icon": "📦",
+      "title": "Product Startups",
+      "text": "Product models, prototypes and photoreal renders for launches and online stores."
+    },
+    {
+      "icon": "🏛",
+      "title": "Architects & Interiors",
+      "text": "Interior and exterior visualization that helps clients say yes faster."
+    },
+    {
+      "icon": "🎬",
+      "title": "Marketing & Animation",
+      "text": "Product animations and 3D motion for ads, social media and presentations."
+    }
+  ],
   "services": [
     {
       "icon": "◈",
-      "title": "Product Visualization",
-      "text": "Photorealistic renders that sell before the product exists."
+      "title": "3D Print Design",
+      "text": "Gift items, containers, shadow-text ribbons and custom parts, designed to print cleanly with the right walls and tolerances.",
+      "deliverables": [
+        "STL",
+        "3MF",
+        "OBJ"
+      ]
     },
     {
       "icon": "◉",
-      "title": "Environment Design",
-      "text": "Immersive worlds for games, film and virtual production."
+      "title": "CNC Relief & Mold Design",
+      "text": "Coin replicas, reliefs and molds for CNC carving, with height maps and toolpath-friendly detail.",
+      "deliverables": [
+        "STL",
+        "STEP",
+        "Height map"
+      ]
     },
     {
       "icon": "◍",
-      "title": "Character Modeling",
-      "text": "Detailed hero and NPC characters ready for any pipeline."
+      "title": "3D Animation",
+      "text": "Product and process animations for ads, social media and presentations.",
+      "deliverables": [
+        "MP4",
+        "4K",
+        "Social formats"
+      ]
     },
     {
       "icon": "◇",
-      "title": "Interior Visualization",
-      "text": "Lifelike interior renders for architects, developers and designers."
-    }
-  ],
-  "testimonials": [
-    {
-      "quote": "Absolute masterclass in 3D craft. Delivered beyond expectations.",
-      "name": "Aria Chen",
-      "role": "Creative Director, Neon Studios"
+      "title": "Product Visualization",
+      "text": "Photoreal renders that sell a product before it is made.",
+      "deliverables": [
+        "PNG",
+        "JPG",
+        "360° views"
+      ]
     },
     {
-      "quote": "The asset quality was AAA from day one.",
-      "name": "Marcus Webb",
-      "role": "Game Director, Vertex Labs"
+      "icon": "⬡",
+      "title": "Interior Visualization",
+      "text": "Lifelike interior renders for architects, developers and designers.",
+      "deliverables": [
+        "Renders",
+        "Walkthrough"
+      ]
+    }
+  ],
+  "process": [
+    {
+      "title": "Share your idea",
+      "text": "Send a sketch, photo or reference and tell me the size, material and machine you will use."
+    },
+    {
+      "title": "Quote & plan",
+      "text": "You get a clear price and timeline before any work starts."
+    },
+    {
+      "title": "Model & preview",
+      "text": "I build the model and share a 3D preview link so you can check it from any phone."
+    },
+    {
+      "title": "Revisions",
+      "text": "We adjust details until it is exactly right."
+    },
+    {
+      "title": "Ready files",
+      "text": "You receive checked, print- or CNC-ready files in the formats you need."
+    }
+  ],
+  "about": {
+    "firstName": "Axel",
+    "lastName": "Nova",
+    "bio": "I am a 3D designer from Dhaka, Bangladesh. I design print-ready models, CNC reliefs and molds, product visuals and 3D animation for makers, gift brands and workshops around the world. Replace this text with your own story from the admin panel.",
+    "location": "Dhaka, Bangladesh",
+    "skillsTitle": "Tools I Use",
+    "skills": [
+      {
+        "name": "Blender",
+        "level": 95
+      },
+      {
+        "name": "ZBrush",
+        "level": 90
+      },
+      {
+        "name": "Fusion 360",
+        "level": 85
+      },
+      {
+        "name": "Substance Painter",
+        "level": 85
+      },
+      {
+        "name": "Artcam / Aspire (CNC)",
+        "level": 80
+      },
+      {
+        "name": "Cura / PrusaSlicer",
+        "level": 85
+      }
+    ]
+  },
+  "testimonials": [
+    {
+      "quote": "Sample review. Replace this with a real client review from the admin panel.",
+      "name": "Client Name",
+      "role": "Gift brand owner"
+    },
+    {
+      "quote": "Sample review. Replace this with a real client review from the admin panel.",
+      "name": "Client Name",
+      "role": "CNC workshop"
+    }
+  ],
+  "posts": [
+    {
+      "slug": "prepare-stl-for-3d-printing",
+      "title": "How to Prepare an STL File for 3D Printing",
+      "date": "2026-12-01",
+      "excerpt": "Sample article: five checks that save failed prints, from wall thickness to watertight meshes.",
+      "cover": "images/twisted-hex-container.webp",
+      "coverThumb": "images/twisted-hex-container-thumb.webp",
+      "body": "This is a **sample article**. Replace it from the admin panel.\n\n## 1. Check the wall thickness\nFor FDM printing, keep walls at least 1.2 mm thick. Thin walls may not print at all.\n\n## 2. Make the mesh watertight\nHoles in the mesh confuse the slicer.\n\n## 3. Keep overhangs under 45°\n- Fewer supports\n- Cleaner surface\n- Faster prints\n\n## 4. Use the right units\nExport in millimetres so the model prints at the right size.\n\nNeed help? Use the quote form on the home page."
+    },
+    {
+      "slug": "cnc-relief-design-tips",
+      "title": "CNC Relief Design: Getting Coin Details Right",
+      "date": "2026-11-20",
+      "excerpt": "Sample article: how tool size, draft angle and relief depth affect a CNC-cut coin or mold.",
+      "cover": "images/ancient-coin-relief.webp",
+      "coverThumb": "images/ancient-coin-relief-thumb.webp",
+      "body": "This is a **sample article**. Replace it from the admin panel.\n\n## Match details to the tool\nThe smallest detail should be bigger than your smallest cutting tool.\n\n## Add a draft angle\nA small angle on the sides helps the part release from the mold.\n\n## Choose the relief depth\n1. Low relief for coins and medals\n2. Deeper relief for signs and panels"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Which file formats can you deliver?",
+      "a": "STL, 3MF, OBJ, STEP, FBX, GLB and height maps for CNC. Tell me what your machine or software needs."
+    },
+    {
+      "q": "Can I see the model before it is finished?",
+      "a": "Yes. I share a 3D preview you can rotate on your phone or computer, and you can open STL, STEP and other files in the 3D viewer on this website."
+    },
+    {
+      "q": "How long does a project take?",
+      "a": "Simple print models usually take 1–3 days. Detailed reliefs, molds and animations take longer. You get a timeline with the quote."
+    },
+    {
+      "q": "How do I pay?",
+      "a": "Sample answer: bank transfer, bKash or international payment. Edit this answer in the admin panel."
+    },
+    {
+      "q": "Do you work with clients outside Bangladesh?",
+      "a": "Yes, I work with clients worldwide by email and WhatsApp."
     }
   ],
   "contact": {
     "heading1": "Let's Build",
-    "heading2": "Something",
-    "heading3": "Extraordinary",
-    "email": "axelnovacreative@gmail.com",
+    "heading2": "Your Next",
+    "heading3": "Project",
+    "email": "arifulislamrifat3456@gmail.com",
     "location": "Dhaka, Bangladesh",
-    "whatsapp": "8801997670837"
+    "whatsapp": "8801880451437",
+    "intro": "Tell me about your project: what you want to make, the size and the material. You will get a reply within 24 hours."
   },
   "social": [
     {
       "label": "Behance",
-      "url": "https://www.behance.net/arifulrifat5"
+      "url": "https://www.behance.net/axelnova"
     },
     {
       "label": "ArtStation",
-      "url": "https://www.artstation.com/ariful3456"
+      "url": "https://www.artstation.com/axelnova"
     },
     {
       "label": "Instagram",
@@ -178,12 +454,12 @@
     },
     {
       "label": "LinkedIn",
-      "url": "https://www.linkedin.com/in/ariful-islam-rifat-6183862a7"
+      "url": "https://www.linkedin.com/in/axelnova"
     }
   ],
   "emailjs": {
-    "publicKey": "SALfIm-uH7nef8crE",
-    "serviceId": "service_njh20cn",
-    "templateId": "template_cpvmv4f"
+    "publicKey": "",
+    "serviceId": "",
+    "templateId": ""
   }
 }

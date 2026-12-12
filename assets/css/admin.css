@@ -91,3 +91,15 @@ code{background:var(--bg3);padding:1px 6px;border-radius:6px;font-size:13px}
   .editor{padding:20px 16px 80px}
   .grid-2,.grid-3{grid-template-columns:1fr}
 }
+
+select.input{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#b8ff4f 50%),linear-gradient(135deg,#b8ff4f 50%,transparent 50%);background-position:calc(100% - 20px) 55%,calc(100% - 15px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:40px}
+select.input option{background:#15171a;color:#ececec}
+input[type="date"].input{color-scheme:dark}
+.hs-dialog{width:min(900px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:20px;border:1px solid rgba(184,255,79,.3);border-radius:16px;background:#0b0c0e;color:#ececec}
+.hs-dialog::backdrop{background:rgba(0,0,0,.8)}
+.hs-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.hs-stage{position:relative;height:min(420px,50dvh);margin:12px 0;border-radius:12px;overflow:hidden;background:#0d0d12}
+.hs-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.hotspot-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hotspot{position:absolute;top:0;left:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid #fff;background:#b8ff4f;color:#000;font-weight:800;font-size:12px;pointer-events:none}
+.hotspot.is-hidden{opacity:0}

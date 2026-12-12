@@ -26,25 +26,29 @@ GitHub Pages-এ কোনো server নেই। তাই site-এর ভে�
 
 1. খোলো: https://arifulisl.github.io/axelnova/admin/
 2. Username `arifulisl`, repository `axelnova`, branch `main`, আর token দিয়ে **Sign in** করো।
-3. Admin panel থেকে যা যা বদলানো যায়:
-   - লেখা
-   - project-এর ছবি (upload করলে নিজে থেকেই ছোট WebP-তে convert হয়)
-   - logo/favicon
-   - 3D model
-   - EmailJS key
-   - social link
-   - SEO-র তথ্য
-4. সব বদলানো শেষ হলে **Publish changes** চাপো। ১–২ মিনিটের মধ্যে site update হয়ে যাবে।
+3. বাঁ দিকের মেনু থেকে যা যা বদলানো যায়:
+   - **General**: নাম, logo/favicon, SEO, Google verification code, GoatCounter (visitor statistics)
+   - **Hero**: হোম পেজের লেখা, ঘোরানো 3D model, সংখ্যা
+   - **Categories**: প্রজেক্ট filter-এর গ্রুপ (3D Print, CNC & Molds…)
+   - **Projects**: প্রতিটা প্রজেক্টের নিজস্ব পেজ হয়। ছবি, 3D model (GLB, STL, OBJ, FBX, 3MF, PLY, STEP, IGES), model-এর ওপর hotspot বসানো, Before/After ছবি, YouTube ভিডিও, Challenge/Solution/Result
+   - **Who I Work With, Services, Process, FAQ**: হোম পেজের সেকশন
+   - **Blog**: আর্টিকেল লেখা (Google থেকে client আনে)
+   - **About, Testimonials, Contact, Email**
+4. সব বদলানো শেষ হলে **Publish changes** চাপো। ১–২ মিনিটে site update হবে। Publish করলে প্রতিটা প্রজেক্ট ও ব্লগ পেজ, sitemap.xml আর Google-এর জন্য তথ্য নিজে থেকে নতুন করে তৈরি হয়।
 
-কোনো ভুল তথ্য দিলে (ভুল email, `https://` ছাড়া link, ইত্যাদি) admin panel publish করতে দেবে না, আর কী ঠিক করতে হবে সেটা দেখিয়ে দেবে।
+কোনো ভুল তথ্য দিলে (ভুল email, `https://` ছাড়া link, একই page address দুইবার ইত্যাদি) admin panel publish করতে দেবে না, আর কী ঠিক করতে হবে সেটা দেখিয়ে দেবে।
+
+**Hotspot কীভাবে বসাবে:** Projects → প্রজেক্ট খোলো → model-এর নিচে **Edit hotspots** → ছবিতে model-এর যেখানে চাও সেখানে click করো → নাম ও লেখা দাও → **Done**।
+
+**3D file নিয়ে সাবধান:** ওয়েবসাইটের সব file public, যে কেউ download করতে পারে। ক্লায়েন্টের চূড়ান্ত production STL/STEP/CNC file এখানে দিও না। দেখানোর জন্য হালকা/ছোট version দাও। এক file সর্বোচ্চ 50 MB।
 
 ## ৪. EmailJS সেটআপ (contact form চালু করতে)
 
 1. https://www.emailjs.com-এ একটা free account খোলো।
 2. **Email Services → Add New Service**-এ গিয়ে Gmail connect করো, তারপর **Service ID** copy করো।
 3. **Email Templates → Create New Template**-এ গিয়ে template বানাও:
-   - **Subject**: `New message: {{title}}`
-   - **Content**: `From: {{name}} ({{email}})` এবং `{{message}}`
+   - **Subject**: `{{title}}`
+   - **Content**: `From: {{name}} ({{email}})`, `Project type: {{project_type}}`, `Budget: {{budget}}`, `Deadline: {{deadline}}`, `Reference: {{reference}}`, `Time: {{time}}` এবং `{{message}}`
    - **To Email**: তোমার নিজের email
    - **Reply To**: `{{email}}`
    - তারপর **Template ID** copy করো।
@@ -69,16 +73,32 @@ Template-এ `{{{ }}}` (তিনটা bracket) ব্যবহার করো
   - Contact form-এ spam আটকানোর জন্য honeypot, cooldown আর ঘণ্টায় সর্বোচ্চ ৫টা message-এর সীমা আছে।
   - Admin panel অন্য কোনো site-এর frame-এর ভেতরে খুলবে না।
 
-## ৬. Content নিয়ে একটা কথা
+## ৬. Google-এ আসার জন্য (একবারের কাজ)
 
-Template থেকে আসা কিছু তথ্য এখনো আছে: "12+ Years, 200+ Projects, 40+ Clients", testimonial, আর social link-গুলো (`/axelnova`)। এগুলো তোমার আসল তথ্য দিয়ে বদলে নাও, নয়তো মুছে দাও। সব testimonial মুছে দিলে ওই section নিজে থেকেই লুকিয়ে যাবে।
+1. https://search.google.com/search-console খোলো → **URL prefix** দিয়ে `https://arifulisl.github.io/axelnova/` যোগ করো → **HTML tag** পদ্ধতি বেছে নাও → `content="…"` এর ভেতরের কোডটুকু admin → General → *Google Search Console verification code*-এ বসিয়ে Publish করো → Search Console-এ **Verify** চাপো।
+2. Search Console → **Sitemaps** → `sitemap.xml` দাও।
+3. নিজের **Google Business Profile** খুলে ওয়েবসাইটের link দাও (এটা তোমাকেই করতে হবে)।
+4. Visitor গোনার জন্য https://www.goatcounter.com-এ free site খুলে নামটা (যেমন `axelnova`) admin → General → *GoatCounter site code*-এ দাও। কোনো cookie লাগে না।
 
-## ৭. Code বদলাতে চাইলে (developer-দের জন্য)
+## ৭. যা sample, সেগুলো বদলে নাও
 
-Source code আছে `_source/`-এ। GitHub Pages এই folder publish করে না। Code বদলানোর পর repo-র root-এ এই command-গুলো চালাও:
+নতুন সাইটে **sample** content আছে, যেটা তুমি admin থেকে বদলাবে:
+- দুইটা sample প্রজেক্ট (প্রাচীন মুদ্রার CNC relief আর Twisted Hex Container) এবং তাদের লেখা ("Sample text…")
+- sample Before/After (Clay vs Final), sample hotspot
+- দুইটা sample Testimonial ("Client Name"), দুইটা sample blog post, FAQ-র payment উত্তর
+- Hero-র সংখ্যা (10+ formats, 24h reply, 100% print-ready) — যা সত্যি নয় সেটা বদলাও
+- Social link-গুলো
+
+## ৮. Phone-এ AR ("View in AR")
+
+AR বাটন শুধু প্রজেক্টের hosted model-এ আসে: iPhone-এ (Safari) আর Android-এ (Chrome, GLB model হলে)। এটা আমি real phone-এ পরীক্ষা করতে পারিনি, তাই site চালু হলে নিজের phone-এ একবার চেপে দেখো।
+
+## ৯. Code বদলাতে চাইলে (developer-দের জন্য)
+
+Source code `_source/`-এ। GitHub Pages এই folder publish করে না। Repo-র root-এ:
 
 ```
 cp _source/package.json . && npm install && node _source/build.mjs
 ```
 
-এতে `assets/js/` আবার build হবে।
+এতে JS build হয় এবং সব পেজ `data/content.json` থেকে আবার তৈরি হয়।

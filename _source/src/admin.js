@@ -3,8 +3,9 @@
 // committed to the repository in one atomic commit. No secret lives in the site code.
 import emailjs from '@emailjs/browser';
 import {
-  isValidEmail, safeAssetPath, safeExternalUrl, digitsOnly, str, arr, el, storage, getPath,
+  isValidEmail, safeAssetPath, safeExternalUrl, digitsOnly, str, arr, el, storage,
 } from './lib.js';
+import { buildSite, GENERATED_RE, SLUG_RE, slugify as makeSlug, thumbPath, youtubeId } from './pages.js';
 
 // Refuse to run inside a frame (clickjacking protection; meta tags cannot set frame-ancestors).
 if (window.top !== window.self) {
@@ -15,11 +16,10 @@ if (window.top !== window.self) {
 const $ = (id) => document.getElementById(id);
 const API = 'https://api.github.com';
 const CONTENT_PATH = 'data/content.json';
-const INDEX_PATH = 'index.html';
-const SEO_START = '<!-- seo:start -->';
-const SEO_END = '<!-- seo:end -->';
 const MAX_IMAGE_INPUT = 25 * 1024 * 1024;
 const MAX_MODEL = 50 * 1024 * 1024;
+const MODEL_EXT = ['glb', 'stl', 'obj', 'fbx', '3mf', 'ply', 'step', 'stp', 'iges', 'igs'];
+const UNITS = [['mm', 'Millimetres (mm)'], ['cm', 'Centimetres (cm)'], ['m', 'Metres (m)'], ['in', 'Inches']];
 const LOGO_FILES = ['icon-512.png', 'icon-192.png', 'apple-touch-icon.png', 'favicon.ico'];
 
 let session = null; // { owner, repo, branch, token }
@@ -44,6 +44,13 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 const utf8ToBytes = (s) => new TextEncoder().encode(s);
+async function gitBlobSha(bytes) {
+  const head = utf8ToBytes(`blob ${bytes.length}\0`);
+  const buf = new Uint8Array(head.length + bytes.length);
+  buf.set(head, 0); buf.set(bytes, head.length);
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-1', buf));
+  return [...d].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
 function base64ToUtf8(b64) {
   const bin = atob(String(b64).replace(/\s+/g, ''));
   const bytes = new Uint8Array(bin.length);
@@ -179,12 +186,21 @@ function signOut(message) {
 function normalize(c) {
   const o = c && typeof c === 'object' ? c : {};
   const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-  o.site = obj(o.site); o.hero = obj(o.hero); o.about = obj(o.about); o.contact = obj(o.contact);
-  o.viewer = obj(o.viewer); o.emailjs = obj(o.emailjs);
+  o.site = obj(o.site); o.hero = obj(o.hero); o.about = obj(o.about); o.contact = obj(o.contact); o.emailjs = obj(o.emailjs);
+  o.site.analytics = obj(o.site.analytics);
   o.hero.stats = arr(o.hero.stats);
-  o.projects = arr(o.projects).map((p) => ({ ...obj(p), tags: arr(obj(p).tags), images: arr(obj(p).images) }));
+  o.categories = arr(o.categories).map((k) => ({ id: '', label: '', ...obj(k) }));
+  o.projects = arr(o.projects).map((p0) => {
+    const p = obj(p0);
+    return {
+      ...p, tags: arr(p.tags), images: arr(p.images), beforeAfter: obj(p.beforeAfter),
+      models: arr(p.models).map((m) => ({ ...obj(m), hotspots: arr(obj(m).hotspots) })),
+    };
+  });
+  o.industries = arr(o.industries); o.process = arr(o.process); o.faq = arr(o.faq);
+  o.posts = arr(o.posts).map((x) => obj(x));
   o.about.skills = arr(o.about.skills);
-  o.services = arr(o.services);
+  o.services = arr(o.services).map((x) => ({ ...obj(x), deliverables: arr(obj(x).deliverables) }));
   o.testimonials = arr(o.testimonials);
   o.social = arr(o.social);
   return o;
@@ -198,17 +214,25 @@ function loadState(parsed, sha) {
   pending.clear();
 }
 
+function bodyImages(body) {
+  const out = [];
+  String(body || '').replace(/!\[[^\]]*\]\(([^)\s]+)\)/g, (m, u) => { out.push(u); return m; });
+  return out;
+}
+
 function referencedFiles(s) {
   const set = new Set();
   const add = (p) => { const v = safeAssetPath(p, { allowHttps: false }); if (v) set.add(v); };
-  for (const p of arr(s.projects)) { arr(p.images).forEach(add); add(p.thumb); arr(p.images).forEach((img) => add(thumbPath(img))); }
-  add(s.viewer && s.viewer.featuredModel);
+  for (const p of arr(s.projects)) {
+    arr(p.images).forEach((img) => { add(img); add(thumbPath(img)); });
+    add(p.thumb);
+    arr(p.models).forEach((m) => add(m.file));
+    add(p.beforeAfter && p.beforeAfter.before); add(p.beforeAfter && p.beforeAfter.after);
+  }
+  for (const x of arr(s.posts)) { add(x.cover); add(x.coverThumb); bodyImages(x.body).forEach(add); }
+  add(s.hero && s.hero.model);
   add(s.site && s.site.shareImage);
   return set;
-}
-
-function thumbPath(full) {
-  return String(full || '').replace(/\.(webp|jpg)$/i, '-thumb.$1');
 }
 
 function isDirty() {
@@ -264,15 +288,15 @@ function addPending(path, bytes, blob) {
 }
 
 // Returns the repo path of the full-size image; a "-thumb" version is created next to it.
-async function uploadImage(file, nameHint) {
+async function uploadImage(file, nameHint, { thumb = true } = {}) {
   const bitmap = await readBitmap(file);
   const full = await encodeImage(bitmap, 2400);
-  const thumb = await encodeImage(bitmap, 900);
+  const small = thumb ? await encodeImage(bitmap, 900) : null;
   bitmap.close();
   const base = `images/${slugify(nameHint)}-${randomId()}`;
   const fullPath = `${base}.${full.ext}`;
   addPending(fullPath, full.bytes, full.blob);
-  addPending(thumbPath(fullPath), thumb.bytes, thumb.blob);
+  if (small) addPending(thumbPath(fullPath), small.bytes, small.blob);
   return fullPath;
 }
 
@@ -314,54 +338,15 @@ async function uploadLogo(file) {
 }
 
 async function uploadModel(file) {
-  if (!/\.glb$/i.test(file.name)) throw new Error('Please upload a single .glb file (binary glTF).');
-  if (file.size > MAX_MODEL) throw new Error('The model is larger than 50 MB. Please compress it first.');
+  const ext = (file.name.toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
+  if (ext === 'gltf') throw new Error('Please export the model as a single .glb file (a .gltf needs extra files).');
+  if (!MODEL_EXT.includes(ext)) throw new Error('Supported files: GLB, STL, OBJ, FBX, 3MF, PLY, STEP, IGES.');
+  if (file.size > MAX_MODEL) throw new Error(`${file.name} is larger than 50 MB. Please compress or simplify it first.`);
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
-  if (magic !== 'glTF') throw new Error('This file is not a valid .glb model.');
-  const path = `models/${slugify(file.name.replace(/\.glb$/i, ''))}-${randomId()}.glb`;
-  addPending(path, bytes, new Blob([bytes], { type: 'model/gltf-binary' }));
+  if (ext === 'glb' && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== 'glTF') throw new Error(`${file.name} is not a valid .glb model.`);
+  const path = `models/${slugify(file.name.replace(/\.[^.]+$/, ''))}-${randomId()}.${ext}`;
+  addPending(path, bytes, new Blob([bytes], { type: 'application/octet-stream' }));
   return path;
-}
-
-/* ---------------- SEO block in index.html ---------------- */
-
-function buildSeoBlock(s) {
-  const site = s.site || {};
-  const url = safeExternalUrl(site.url) || '';
-  const title = str(site.title, 200) || str(site.name, 100);
-  const desc = str(site.description, 300);
-  const share = safeAssetPath(site.shareImage, { allowHttps: false });
-  let image = '';
-  if (url && share) { try { image = new URL(share, url).href; } catch { image = ''; } }
-  const v = Number(site.logoVersion) > 0 ? `?v=${Number(site.logoVersion)}` : '';
-  const lines = [
-    `<title>${escapeAttr(title)}</title>`,
-    `<meta name="description" content="${escapeAttr(desc)}">`,
-    url ? `<link rel="canonical" href="${escapeAttr(url)}">` : '',
-    '<meta property="og:type" content="website">',
-    `<meta property="og:site_name" content="${escapeAttr(str(site.name, 100))}">`,
-    `<meta property="og:title" content="${escapeAttr(title)}">`,
-    `<meta property="og:description" content="${escapeAttr(desc)}">`,
-    url ? `<meta property="og:url" content="${escapeAttr(url)}">` : '',
-    image ? `<meta property="og:image" content="${escapeAttr(image)}">` : '',
-    '<meta name="twitter:card" content="summary_large_image">',
-    `<link rel="icon" href="favicon.ico${v}" sizes="48x48">`,
-    v ? `<link rel="icon" href="icon-192.png${v}" type="image/png" sizes="192x192">` : '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
-    `<link rel="apple-touch-icon" href="apple-touch-icon.png${v}">`,
-  ].filter(Boolean);
-  return `${SEO_START}\n${lines.join('\n')}\n${SEO_END}`;
-}
-
-function patchIndex(html, s) {
-  const a = html.indexOf(SEO_START);
-  const b = html.indexOf(SEO_END);
-  if (a === -1 || b === -1 || b < a) return null;
-  const withSeo = html.slice(0, a) + buildSeoBlock(s) + html.slice(b + SEO_END.length);
-  // Keep the pre-rendered text (shown before JavaScript runs, and read by search engines) in sync.
-  const escText = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return withSeo.replace(/(<(\w+)\b[^>]*\bdata-bind="([^"]+)"[^>]*>)([^<]*)(<\/\2>)/g,
-    (m, open, tag, path, old, close) => open + escText(str(getPath(s, path), 2000)) + close);
 }
 
 /* ---------------- Validation ---------------- */
@@ -373,9 +358,39 @@ function validate(s) {
   req(s.site.title, 'General: Browser tab title');
   if (s.site.url && !/^https:\/\//i.test(String(s.site.url).trim())) errors.push('General: Website address must start with https://');
   if (s.site.url && !safeExternalUrl(s.site.url)) errors.push('General: Website address is not a valid URL.');
+  if (str(s.site.googleVerification).trim() && !/^[A-Za-z0-9_-]{10,100}$/.test(str(s.site.googleVerification).trim())) errors.push('General: Google verification code should only be the code (letters, numbers, - and _), not the whole tag.');
+  if (str(s.site.analytics.goatcounter).trim() && !/^[a-z0-9-]{2,50}$/.test(str(s.site.analytics.goatcounter).trim())) errors.push('General: GoatCounter code should be only the name part, e.g. "axelnova" (lowercase letters, numbers, -).');
+  const catIds = new Set();
+  s.categories.forEach((k, i) => {
+    req(k.label, `Categories: Category ${i + 1} name`);
+    const id = str(k.id).trim() || makeSlug(k.label);
+    if (catIds.has(id)) errors.push(`Categories: "${str(k.label)}" is used twice.`);
+    catIds.add(id);
+  });
+  const slugs = new Set();
   s.projects.forEach((p, i) => {
+    const name = str(p.title).trim() || `Project ${i + 1}`;
     req(p.title, `Projects: Project ${i + 1} title`);
-    if (!arr(p.images).length) errors.push(`Projects: "${str(p.title) || `Project ${i + 1}`}" needs at least one image.`);
+    if (!arr(p.images).length && !arr(p.models).length) errors.push(`Projects: "${name}" needs at least one image or 3D model.`);
+    const slug = str(p.slug).trim();
+    if (slug && !SLUG_RE.test(slug)) errors.push(`Projects: "${name}" page address may only use lowercase letters, numbers and dashes.`);
+    if (slug && slugs.has(slug)) errors.push(`Projects: page address "${slug}" is used by two projects.`);
+    slugs.add(slug);
+    if (str(p.video).trim() && !youtubeId(p.video)) errors.push(`Projects: "${name}" video must be a YouTube link.`);
+    const ba = p.beforeAfter || {};
+    if (Boolean(ba.before) !== Boolean(ba.after)) errors.push(`Projects: "${name}" needs both a "before" and an "after" image, or neither.`);
+    arr(p.models).forEach((m, j) => req(m.title, `Projects: "${name}" model ${j + 1} name`));
+  });
+  const postSlugs = new Set();
+  s.posts.forEach((x, i) => {
+    const name = str(x.title).trim() || `Post ${i + 1}`;
+    req(x.title, `Blog: Post ${i + 1} title`);
+    const slug = str(x.slug).trim();
+    if (slug && !SLUG_RE.test(slug)) errors.push(`Blog: "${name}" page address may only use lowercase letters, numbers and dashes.`);
+    if (slug && postSlugs.has(slug)) errors.push(`Blog: page address "${slug}" is used by two posts.`);
+    postSlugs.add(slug);
+    if (x.date && !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) errors.push(`Blog: "${name}" date is not valid.`);
+    if (!str(x.body).trim()) errors.push(`Blog: "${name}" needs some text.`);
   });
   s.about.skills.forEach((k, i) => {
     req(k.name, `About: Skill ${i + 1} name`);
@@ -383,6 +398,9 @@ function validate(s) {
     if (!Number.isFinite(n) || n < 0 || n > 100) errors.push(`About: Skill "${str(k.name) || i + 1}" level must be 0–100.`);
   });
   s.services.forEach((x, i) => req(x.title, `Services: Service ${i + 1} title`));
+  s.industries.forEach((x, i) => req(x.title, `Industries: Item ${i + 1} title`));
+  s.process.forEach((x, i) => req(x.title, `Process: Step ${i + 1} title`));
+  s.faq.forEach((x, i) => { req(x.q, `FAQ: Question ${i + 1}`); req(x.a, `FAQ: Answer ${i + 1}`); });
   s.testimonials.forEach((t, i) => { req(t.quote, `Testimonials: Testimonial ${i + 1} quote`); req(t.name, `Testimonials: Testimonial ${i + 1} name`); });
   if (s.contact.email && !isValidEmail(s.contact.email)) errors.push('Contact: Email address is not valid.');
   if (s.contact.whatsapp && digitsOnly(s.contact.whatsapp).length < 8) errors.push('Contact: WhatsApp number should include the country code, e.g. 8801XXXXXXXXX.');
@@ -410,21 +428,45 @@ function toast(text, kind = '', ms = 6000) {
   if (ms) toast.timer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
+function uniqueSlug(base, taken) {
+  let slug = base; let n = 2;
+  while (taken.has(slug)) { slug = `${base}-${n}`; n += 1; }
+  taken.add(slug);
+  return slug;
+}
+
 function trimState(s) {
   const clean = JSON.parse(JSON.stringify(s));
   const trimStrings = (o) => {
     for (const [k, v] of Object.entries(o)) {
-      if (typeof v === 'string') o[k] = v.trim();
+      if (typeof v === 'string') o[k] = k === 'body' ? v.replace(/\s+$/, '') : v.trim();
       else if (v && typeof v === 'object') trimStrings(v);
     }
   };
   trimStrings(clean);
+  clean.version = 2;
   clean.contact.whatsapp = digitsOnly(clean.contact.whatsapp);
   clean.about.skills.forEach((k) => { k.level = Math.round(Math.min(100, Math.max(0, Number(k.level) || 0))); });
+  const cats = new Set();
+  clean.categories.forEach((k) => { k.id = uniqueSlug(SLUG_RE.test(k.id) ? k.id : (makeSlug(k.label) || 'category'), cats); });
+  const taken = new Set(clean.projects.map((p) => p.slug).filter((x) => SLUG_RE.test(x || '')));
+  const seen = new Set();
   clean.projects.forEach((p) => {
     p.tags = arr(p.tags).map((t) => str(t).trim()).filter(Boolean);
-    if (!p.id) p.id = `${slugify(p.title)}-${randomId()}`;
+    if (!SLUG_RE.test(p.slug || '')) p.slug = uniqueSlug(makeSlug(p.title), taken);
+    seen.add(p.slug);
+    if (!cats.has(p.category)) p.category = clean.categories.length ? clean.categories[0].id : '';
+    if (!(p.beforeAfter && p.beforeAfter.before && p.beforeAfter.after)) p.beforeAfter = {};
+    p.models = arr(p.models).filter((m) => m.file);
+    delete p.id; delete p.details;
   });
+  const ptaken = new Set(clean.posts.map((x) => x.slug).filter((x) => SLUG_RE.test(x || '')));
+  clean.posts.forEach((x) => {
+    if (!SLUG_RE.test(x.slug || '')) x.slug = uniqueSlug(makeSlug(x.title), ptaken);
+    if (!x.date) x.date = new Date().toISOString().slice(0, 10);
+  });
+  clean.services.forEach((x) => { x.deliverables = arr(x.deliverables).map((t) => str(t).trim()).filter(Boolean); });
+  delete clean.viewer;
   return clean;
 }
 
@@ -458,32 +500,38 @@ async function publish() {
       throw new Error('The website content was changed somewhere else since you opened the admin panel. Copy any text you need, then reload this page.');
     }
 
-    // 4: use the generated thumbnail only if it really exists; otherwise the card uses the full image.
+    // Use a generated thumbnail only if it really exists; otherwise the card uses the full image.
+    const hasFile = (path) => existing.has(path) || pending.has(path);
     for (const p of next.projects) {
       const candidate = p.images.length ? thumbPath(p.images[0]) : '';
-      if (candidate && (existing.has(candidate) || pending.has(candidate))) p.thumb = candidate;
+      if (candidate && hasFile(candidate)) p.thumb = candidate;
       else if (!(p.thumb && existing.has(p.thumb))) p.thumb = '';
     }
+    for (const x of next.posts) {
+      const candidate = x.cover ? thumbPath(x.cover) : '';
+      x.coverThumb = candidate && hasFile(candidate) ? candidate : '';
+    }
 
-    const nextJson = `${JSON.stringify(next, null, 2)}\n`;
-    const files = new Map(); // path -> base64
+    // Every page is generated here with the same code used at build time.
     const used = referencedFiles(next);
+    const files = new Map(); // path -> bytes
     for (const [path, f] of pending) {
-      if (used.has(path) || LOGO_FILES.includes(path)) files.set(path, bytesToBase64(f.bytes));
+      if (used.has(path) || LOGO_FILES.includes(path)) files.set(path, f.bytes);
     }
-    files.set(CONTENT_PATH, bytesToBase64(utf8ToBytes(nextJson)));
+    files.set(CONTENT_PATH, utf8ToBytes(`${JSON.stringify(next, null, 2)}\n`));
+    const generated = buildSite(next);
+    for (const [path, text] of generated) files.set(path, utf8ToBytes(text));
 
-    const index = await getFile(INDEX_PATH).catch(() => null);
-    if (index) {
-      const patched = patchIndex(index.text, next);
-      if (patched && patched !== index.text) files.set(INDEX_PATH, bytesToBase64(utf8ToBytes(patched)));
-    }
-
-    const removed = [...referencedFiles(originalState)].filter((p) => !used.has(p) && existing.has(p));
+    // Pages and files that are no longer used are removed.
+    const staleGenerated = blobs.map((t) => t.path).filter((path) => GENERATED_RE.test(path) && !generated.has(path));
+    if (!generated.has('sitemap.xml') && existing.has('sitemap.xml')) staleGenerated.push('sitemap.xml');
+    const removed = [...referencedFiles(originalState)].filter((path) => !used.has(path) && existing.has(path)).concat(staleGenerated);
 
     const entries = [];
-    for (const [path, content] of files) {
-      const blob = await gh(`${repoPath()}/git/blobs`, { method: 'POST', body: { content, encoding: 'base64' } });
+    const treeSha = new Map(blobs.map((t) => [t.path, t.sha]));
+    for (const [path, bytes] of files) {
+      if (treeSha.get(path) === await gitBlobSha(bytes)) continue; // unchanged
+      const blob = await gh(`${repoPath()}/git/blobs`, { method: 'POST', body: { content: bytesToBase64(bytes), encoding: 'base64' } });
       entries.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
     }
     for (const path of removed) entries.push({ path, mode: '100644', type: 'blob', sha: null });
@@ -614,6 +662,116 @@ function listEditor({ items, itemLabel, render, create, max = 50, addLabel }) {
   return wrap;
 }
 
+
+function selectField(obj, key, label, options, hint) {
+  const input = el('select', { className: 'input' }, options.map(([v, t]) => el('option', { value: v, text: t })));
+  input.value = obj[key] === undefined ? options[0][0] : String(obj[key]);
+  if (input.value !== String(obj[key])) { obj[key] = input.value; }
+  input.addEventListener('change', () => { obj[key] = input.value; markDirty(); });
+  return field(label, input, hint);
+}
+
+// One image with preview, upload and remove. `opts.thumb` creates a small version too.
+function imageSlot(obj, key, label, hint, opts = {}) {
+  const src = obj[key] ? preview(obj[key]) : '';
+  const drop = () => { if (obj[key] && pending.has(obj[key])) { pending.delete(obj[key]); pending.delete(thumbPath(obj[key])); } };
+  return el('div', { className: 'group' }, [
+    el('p', { className: 'field-label', text: label }),
+    src ? el('div', { className: 'thumbs' }, [el('div', { className: 'thumb' }, [el('img', { src, alt: label })])]) : null,
+    el('div', { className: 'list-item-actions' }, [
+      fileButton(src ? 'Replace image' : 'Upload image', 'image/*', async (files) => {
+        const next = await uploadImage(files[0], opts.name || label, { thumb: Boolean(opts.thumb) });
+        drop();
+        obj[key] = next;
+      }),
+      src ? el('button', { className: 'btn btn-danger btn-small', type: 'button', text: 'Remove', onclick: () => { drop(); obj[key] = ''; markDirty(); renderSection(currentSection); } }) : null,
+    ]),
+    hint ? el('p', { className: 'hint', text: hint }) : null,
+  ]);
+}
+
+function modelFormat(path) {
+  return (String(path).toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
+}
+
+async function openHotspotEditor(model) {
+  const dlg = el('dialog', { className: 'hs-dialog', 'aria-label': 'Hotspot editor' });
+  const canvas = el('canvas', { className: 'hs-canvas', role: 'img', 'aria-label': '3D model preview' });
+  const layer = el('div', { className: 'hotspot-layer' });
+  const list = el('div', { className: 'hs-list' });
+  const status = el('p', { className: 'hint', text: 'Loading the model…' });
+  const stage = el('div', { className: 'hs-stage' }, [canvas, layer]);
+  let viewer = null;
+  const close = () => { dlg.close(); };
+  dlg.append(
+    el('div', { className: 'hs-head' }, [
+      el('h3', { text: `Hotspots: ${str(model.title) || 'model'}` }),
+      el('button', { className: 'btn btn-primary btn-small', type: 'button', text: 'Done', onclick: close }),
+    ]),
+    el('p', { className: 'hint', text: 'Click on the model to add a numbered hotspot. Visitors can click a number to read your note. Drag to rotate, scroll to zoom.' }),
+    stage, status, list,
+  );
+  dlg.addEventListener('close', () => { if (viewer) viewer.dispose(); dlg.remove(); markDirty(); renderSection(currentSection); });
+  document.body.append(dlg);
+  dlg.showModal();
+
+  const redraw = () => {
+    if (!viewer) return;
+    viewer.setHotspots(model.hotspots, layer, () => {});
+    list.replaceChildren(...model.hotspots.map((h, i) => el('div', { className: 'list-item' }, [
+      el('div', { className: 'list-item-head' }, [
+        el('span', { className: 'list-item-title', text: `Hotspot ${i + 1}` }),
+        el('button', { className: 'btn btn-danger btn-icon', type: 'button', text: '✕', 'aria-label': `Remove hotspot ${i + 1}`, onclick: () => { model.hotspots.splice(i, 1); markDirty(); redraw(); } }),
+      ]),
+      text(h, 'label', 'Title', { max: 60 }),
+      text(h, 'text', 'Note', { multiline: true, max: 300 }),
+    ])));
+  };
+  try {
+    const mod = await import('./viewer.js');
+    viewer = mod.createViewer(canvas, { base: '../' });
+    const url = model.file && pending.has(model.file) ? pending.get(model.file).url : `../${safeAssetPath(model.file) || ''}`;
+    await viewer.loadUrl(url, { format: modelFormat(model.file), unit: model.unit });
+    viewer.setAutoRotate(false);
+    status.textContent = '';
+    viewer.setPicking(({ position, normal }) => {
+      if (model.hotspots.length >= 20) { status.textContent = 'Up to 20 hotspots per model.'; return; }
+      model.hotspots.push({ label: `Detail ${model.hotspots.length + 1}`, text: '', position, normal });
+      markDirty(); redraw();
+    });
+    redraw();
+  } catch (err) {
+    status.textContent = (err && err.userMessage) || 'The model could not be shown.';
+  }
+}
+
+function modelEditor(p) {
+  return el('div', { className: 'group' }, [
+    el('p', { className: 'field-label', text: '3D models (visitors can rotate them on the project page)' }),
+    listEditor({
+      items: p.models, max: p.models.length, addLabel: '',
+      itemLabel: (m, i) => str(m.title) || `Model ${i + 1}`,
+      create: () => ({}),
+      render: (m) => [
+        el('p', { className: 'hint', text: `File: ${str(m.file).split('/').pop()}` }),
+        el('div', { className: 'grid-2' }, [
+          text(m, 'title', 'Name shown on the tab', { max: 60 }),
+          selectField(m, 'unit', 'Units used in this file', UNITS, 'Used to show the real size in mm. STL/STEP are usually mm; GLB is usually metres.'),
+        ]),
+        el('button', { className: 'btn btn-ghost btn-small', type: 'button', text: `Edit hotspots (${m.hotspots.length})`, onclick: () => openHotspotEditor(m) }),
+      ],
+    }),
+    fileButton('Add 3D model file', '.glb,.stl,.obj,.fbx,.3mf,.ply,.step,.stp,.iges,.igs', async (files) => {
+      for (const f of files.slice(0, 6)) {
+        const file = await uploadModel(f);
+        const ext = modelFormat(file);
+        p.models.push({ title: f.name.replace(/\.[^.]+$/, '').slice(0, 60), file, unit: ext === 'glb' ? 'm' : ext === 'fbx' ? 'cm' : 'mm', hotspots: [] });
+      }
+    }, true),
+    el('p', { className: 'hint', text: 'GLB, STL, OBJ, FBX, 3MF, PLY, STEP or IGES, up to 50 MB each. Everything on the website is public, so never upload final production files you want to keep private.' }),
+  ]);
+}
+
 /* ---------------- Sections ---------------- */
 
 const sections = [
@@ -650,6 +808,9 @@ const sections = [
           fileButton('Upload share image', 'image/*', async (files) => { s.shareImage = await uploadImage(files[0], 'share'); }),
         ]),
         text(s, 'footerText', 'Footer text', { max: 120 }),
+        el('h3', { className: 'group-title', text: 'Google & visitor statistics' }),
+        text(s, 'googleVerification', 'Google Search Console verification code', { max: 100, spellcheck: false, hint: 'Optional. In Search Console choose "HTML tag" and paste only the content="…" value here.' }),
+        text(s.analytics, 'goatcounter', 'GoatCounter site code', { max: 50, spellcheck: false, hint: 'Optional. Free, cookie-free visitor statistics. Create a site at goatcounter.com and enter only the name, e.g. axelnova.' }),
       ];
     },
   },
@@ -670,6 +831,19 @@ const sections = [
           text(h, 'primaryButton', 'Main button text', { max: 30 }),
           text(h, 'secondaryButton', 'Second button text', { max: 30 }),
         ]),
+        el('h3', { className: 'group-title', text: 'Rotating 3D model in the hero' }),
+        el('p', { className: 'hint', text: h.model ? `Model: ${h.model.split('/').pop()}` : 'No model: an animated shape is shown instead.' }),
+        el('div', { className: 'list-item-actions' }, [
+          fileButton(h.model ? 'Replace model' : 'Upload model', '.glb,.stl,.obj,.fbx,.3mf,.ply,.step,.stp,.iges,.igs', async (files) => {
+            const old = h.model;
+            h.model = await uploadModel(files[0]);
+            h.modelUnit = modelFormat(h.model) === 'glb' ? 'm' : modelFormat(h.model) === 'fbx' ? 'cm' : 'mm';
+            if (old && pending.has(old)) pending.delete(old);
+          }),
+          h.model ? el('button', { className: 'btn btn-danger btn-small', type: 'button', text: 'Remove model', onclick: () => { if (pending.has(h.model)) pending.delete(h.model); h.model = ''; markDirty(); renderSection(currentSection); } }) : null,
+        ]),
+        h.model ? selectField(h, 'modelUnit', 'Units used in this file', UNITS) : null,
+        el('p', { className: 'hint', text: 'Keep it small (under 5 MB) so the home page stays fast. Phones and slow connections skip loading it automatically.' }),
         el('h3', { className: 'group-title', text: 'Numbers' }),
         listEditor({
           items: h.stats, max: 6, addLabel: 'Add number',
@@ -681,22 +855,37 @@ const sections = [
     },
   },
   {
-    id: 'projects', label: 'Projects',
-    intro: 'Your portfolio. The first image of each project is used on its card.',
+    id: 'categories', label: 'Categories',
+    intro: 'Groups used for the filter buttons above your projects (e.g. 3D Print, CNC & Molds).',
     render: () => [listEditor({
-      items: state.projects, max: 40, addLabel: 'Add project',
+      items: state.categories, max: 12, addLabel: 'Add category',
+      itemLabel: (k, i) => str(k.label) || `Category ${i + 1}`,
+      create: () => ({ id: '', label: '' }),
+      render: (k) => [text(k, 'label', 'Name', { max: 40 })],
+    })],
+  },
+  {
+    id: 'projects', label: 'Projects',
+    intro: 'Each project gets its own page with the 3D viewer, story, before/after slider and gallery. The first image is the card cover.',
+    render: () => [listEditor({
+      items: state.projects, max: 60, addLabel: 'Add project',
       itemLabel: (p, i) => str(p.title) || `Project ${i + 1}`,
-      create: () => ({ id: `project-${randomId()}`, title: '', summary: '', details: '', tags: [], client: '', images: [], thumb: '' }),
+      create: () => ({ slug: '', title: '', category: state.categories[0] ? state.categories[0].id : '', summary: '', client: '', year: String(new Date().getFullYear()), tags: [], images: [], thumb: '', challenge: '', solution: '', result: '', beforeAfter: {}, models: [], video: '' }),
       render: (p) => {
         const imgs = arr(p.images);
+        const ba = p.beforeAfter;
         return [
           text(p, 'title', 'Title', { max: 80 }),
-          text(p, 'summary', 'Short summary (shown on the card)', { max: 160 }),
-          text(p, 'details', 'Full description (shown when opened)', { multiline: true, max: 3000 }),
           el('div', { className: 'grid-2' }, [
-            tagsField(p, 'tags', 'Tags / tools', 'Separate with commas, e.g. Blender, Substance'),
-            text(p, 'client', 'Client (optional)', { max: 80 }),
+            selectField(p, 'category', 'Category', state.categories.length ? state.categories.map((k) => [k.id || makeSlug(k.label), k.label || '(unnamed)']) : [['', 'No categories yet']]),
+            text(p, 'slug', 'Page address', { max: 60, spellcheck: false, placeholder: 'leave empty to create automatically', hint: 'Becomes …/projects/<this>/ . Lowercase letters, numbers and dashes.' }),
           ]),
+          text(p, 'summary', 'Short summary (card and Google)', { max: 160 }),
+          el('div', { className: 'grid-2' }, [text(p, 'client', 'Client (optional)', { max: 80 }), text(p, 'year', 'Year', { max: 10 })]),
+          tagsField(p, 'tags', 'Tools / tags', 'Separate with commas, e.g. Blender, ZBrush, CNC'),
+          text(p, 'challenge', 'The challenge', { multiline: true, max: 1500 }),
+          text(p, 'solution', 'The solution', { multiline: true, max: 1500 }),
+          text(p, 'result', 'The result', { multiline: true, max: 1500 }),
           el('p', { className: 'field-label', text: 'Images' }),
           el('div', { className: 'thumbs' }, imgs.map((src, i) => el('div', { className: 'thumb' }, [
             i === 0 ? el('span', { className: 'thumb-badge', text: 'Cover' }) : null,
@@ -719,34 +908,74 @@ const sections = [
           fileButton('Add images', 'image/*', async (files) => {
             for (const f of files.slice(0, 12)) imgs.push(await uploadImage(f, p.title || 'project'));
           }, true),
+          modelEditor(p),
+          el('h3', { className: 'group-title', text: 'Before / after slider (optional)' }),
+          text(ba, 'title', 'Heading', { max: 60, placeholder: 'Clay model vs final render' }),
+          el('div', { className: 'grid-2' }, [text(ba, 'beforeLabel', 'Left label', { max: 30, placeholder: 'Before' }), text(ba, 'afterLabel', 'Right label', { max: 30, placeholder: 'After' })]),
+          el('div', { className: 'grid-2' }, [
+            imageSlot(ba, 'before', 'Before image', 'Use the same size and angle for both images.', { name: 'before' }),
+            imageSlot(ba, 'after', 'After image', '', { name: 'after' }),
+          ]),
+          text(p, 'video', 'YouTube video link (optional)', { max: 200, spellcheck: false, placeholder: 'https://www.youtube.com/watch?v=…', hint: 'Loads only when a visitor clicks play.' }),
         ];
       },
     })],
   },
   {
-    id: 'viewer', label: '3D Viewer',
-    intro: 'Optionally show one of your own 3D models automatically in the 3D viewer. Visitors can still open their own files.',
-    render: () => {
-      const v = state.viewer;
-      const name = v.featuredModel ? v.featuredModel.split('/').pop() : '';
-      return [
-        el('div', { className: 'notice notice-info' }, [
-          name ? `Featured model: ${name}` : 'No featured model. The viewer shows the upload area.',
+    id: 'industries', label: 'Who I Work With',
+    intro: 'Client types shown on the home page, so visitors quickly see you work with people like them.',
+    render: () => [listEditor({
+      items: state.industries, max: 12, addLabel: 'Add client type',
+      itemLabel: (x, i) => str(x.title) || `Client type ${i + 1}`,
+      create: () => ({ icon: '◈', title: '', text: '' }),
+      render: (x) => [
+        el('div', { className: 'grid-2' }, [text(x, 'title', 'Title', { max: 60 }), text(x, 'icon', 'Icon (emoji or symbol)', { max: 4 })]),
+        text(x, 'text', 'Description', { multiline: true, max: 300 }),
+      ],
+    })],
+  },
+  {
+    id: 'process', label: 'Process',
+    intro: 'The steps from first message to delivered files.',
+    render: () => [listEditor({
+      items: state.process, max: 8, addLabel: 'Add step',
+      itemLabel: (x, i) => `${i + 1}. ${str(x.title) || 'Step'}`,
+      create: () => ({ title: '', text: '' }),
+      render: (x) => [text(x, 'title', 'Title', { max: 60 }), text(x, 'text', 'Description', { multiline: true, max: 300 })],
+    })],
+  },
+  {
+    id: 'faq', label: 'FAQ',
+    intro: 'Answers to questions clients ask before hiring you. Remove all to hide the section.',
+    render: () => [listEditor({
+      items: state.faq, max: 30, addLabel: 'Add question',
+      itemLabel: (x, i) => str(x.q) || `Question ${i + 1}`,
+      create: () => ({ q: '', a: '' }),
+      render: (x) => [text(x, 'q', 'Question', { max: 200 }), text(x, 'a', 'Answer', { multiline: true, max: 1500 })],
+    })],
+  },
+  {
+    id: 'blog', label: 'Blog',
+    intro: 'Helpful articles bring clients from Google. Formatting: ## Heading, ### Subheading, - bullet, 1. number, **bold**, [text](https://link), and use "Insert image" for pictures.',
+    render: () => [listEditor({
+      items: state.posts, max: 100, addLabel: 'Add article',
+      itemLabel: (x, i) => str(x.title) || `Article ${i + 1}`,
+      create: () => ({ slug: '', title: '', date: new Date().toISOString().slice(0, 10), excerpt: '', cover: '', coverThumb: '', body: '' }),
+      render: (x) => [
+        text(x, 'title', 'Title', { max: 120 }),
+        el('div', { className: 'grid-2' }, [
+          text(x, 'date', 'Date', { type: 'date', max: 10 }),
+          text(x, 'slug', 'Page address', { max: 60, spellcheck: false, placeholder: 'leave empty to create automatically' }),
         ]),
-        el('div', { className: 'list-item-actions' }, [
-          fileButton(name ? 'Replace model' : 'Upload .glb model', '.glb,model/gltf-binary', async (files) => {
-            const old = v.featuredModel;
-            v.featuredModel = await uploadModel(files[0]);
-            if (old && pending.has(old)) pending.delete(old);
-          }),
-          name ? el('button', {
-            className: 'btn btn-danger btn-small', type: 'button', text: 'Remove model',
-            onclick: () => { if (pending.has(v.featuredModel)) pending.delete(v.featuredModel); v.featuredModel = ''; markDirty(); renderSection(currentSection); },
-          }) : null,
-        ]),
-        el('p', { className: 'hint', text: 'Use a .glb file up to 50 MB without Draco/KTX2 compression. Smaller files (under 10 MB) load much faster for visitors.' }),
-      ];
-    },
+        text(x, 'excerpt', 'Short summary (list and Google)', { multiline: true, max: 300 }),
+        imageSlot(x, 'cover', 'Cover image', '', { name: 'cover', thumb: true }),
+        text(x, 'body', 'Article text', { multiline: true, max: 30000 }),
+        fileButton('Insert image into text', 'image/*', async (files) => {
+          const path = await uploadImage(files[0], 'blog', { thumb: false });
+          x.body = `${str(x.body).replace(/\s+$/, '')}\n\n![Describe the image](${path})\n`;
+        }),
+      ],
+    })],
   },
   {
     id: 'about', label: 'About & Skills',
@@ -773,10 +1002,11 @@ const sections = [
     render: () => [listEditor({
       items: state.services, max: 12, addLabel: 'Add service',
       itemLabel: (x, i) => str(x.title) || `Service ${i + 1}`,
-      create: () => ({ icon: '◈', title: '', text: '' }),
+      create: () => ({ icon: '◈', title: '', text: '', deliverables: [] }),
       render: (x) => [
         el('div', { className: 'grid-2' }, [text(x, 'title', 'Title', { max: 60 }), text(x, 'icon', 'Icon symbol', { max: 4, hint: 'One symbol, e.g. ◈ ◉ ◍ ◇ ★' })]),
-        text(x, 'text', 'Description', { multiline: true, max: 300 }),
+        text(x, 'text', 'Description', { multiline: true, max: 400 }),
+        tagsField(x, 'deliverables', 'What the client receives (optional)', 'Separate with commas, e.g. STL, 3MF, OBJ'),
       ],
     })],
   },
@@ -804,6 +1034,7 @@ const sections = [
           text(c, 'heading2', 'Heading line 2 (green)', { max: 30 }),
           text(c, 'heading3', 'Heading line 3', { max: 30 }),
         ]),
+        text(c, 'intro', 'Short intro above the form', { multiline: true, max: 400 }),
         el('div', { className: 'grid-2' }, [
           text(c, 'email', 'Email address', { type: 'email', max: 254, spellcheck: false }),
           text(c, 'location', 'Location', { max: 80 }),
@@ -836,7 +1067,7 @@ const sections = [
             const to = isValidEmail(state.contact.email) ? state.contact.email : 'admin@example.com';
             await emailjs.send(sid, tid, {
               name: 'Admin panel test', from_name: 'Admin panel test', email: to, from_email: to, reply_to: to,
-              title: 'Test message', subject: 'Test message', message: 'This is a test message from your website admin panel. If you received it, the contact form works.',
+              title: 'Test message', subject: 'Test message', project_type: 'Test', budget: '-', deadline: '-', reference: '-', page: '/admin/', message: 'This is a test message from your website admin panel. If you received it, the contact form works.',
               time: new Date().toLocaleString('en-GB'),
             }, { publicKey: pk });
             status.textContent = 'Test email sent! Check your inbox (and spam folder). Remember to publish your changes.';
@@ -853,7 +1084,7 @@ const sections = [
           el('strong', { text: 'Setup (one time):' }),
           el('ol', {}, [
             el('li', { text: 'Create a free account at emailjs.com and add an Email Service (e.g. Gmail). Copy its Service ID.' }),
-            el('li', { text: 'Create an Email Template. Use {{name}}, {{email}}, {{title}} and {{message}} in it, and set "Reply To" to {{email}}. Copy its Template ID.' }),
+            el('li', { text: 'Create an Email Template. Use {{name}}, {{email}}, {{title}}, {{project_type}}, {{budget}}, {{deadline}}, {{reference}}, {{message}} and {{time}} in it, and set "Reply To" to {{email}}. Copy its Template ID.' }),
             el('li', { text: 'Open Account → General and copy your Public Key.' }),
             el('li', { text: 'Open Account → Security and add your website domain to the allowed list, so nobody else can use your keys.' }),
           ]),
@@ -870,6 +1101,9 @@ const sections = [
     },
   },
 ];
+
+const ORDER = ['general', 'hero', 'categories', 'projects', 'industries', 'services', 'process', 'blog', 'faq', 'about', 'testimonials', 'contact', 'email'];
+sections.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
 function renderErrors(errors) {
   const old = document.getElementById('errorBox');
