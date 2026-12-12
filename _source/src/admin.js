@@ -197,6 +197,7 @@ function normalize(c) {
       models: arr(p.models).map((m) => ({ ...obj(m), hotspots: arr(obj(m).hotspots) })),
     };
   });
+  o.viewer = obj(o.viewer); o.viewer.models = arr(o.viewer.models).map((m) => ({ ...obj(m) }));
   o.industries = arr(o.industries); o.process = arr(o.process); o.faq = arr(o.faq);
   o.posts = arr(o.posts).map((x) => obj(x));
   o.about.skills = arr(o.about.skills);
@@ -231,6 +232,7 @@ function referencedFiles(s) {
   }
   for (const x of arr(s.posts)) { add(x.cover); add(x.coverThumb); bodyImages(x.body).forEach(add); }
   add(s.hero && s.hero.model);
+  arr(s.viewer && s.viewer.models).forEach((m) => add(m.file));
   add(s.site && s.site.shareImage);
   return set;
 }
@@ -398,6 +400,7 @@ function validate(s) {
     if (!Number.isFinite(n) || n < 0 || n > 100) errors.push(`About: Skill "${str(k.name) || i + 1}" level must be 0–100.`);
   });
   s.services.forEach((x, i) => req(x.title, `Services: Service ${i + 1} title`));
+  s.viewer.models.forEach((m, i) => req(m.title, `3D Viewer: model ${i + 1} name`));
   s.industries.forEach((x, i) => req(x.title, `Industries: Item ${i + 1} title`));
   s.process.forEach((x, i) => req(x.title, `Process: Step ${i + 1} title`));
   s.faq.forEach((x, i) => { req(x.q, `FAQ: Question ${i + 1}`); req(x.a, `FAQ: Answer ${i + 1}`); });
@@ -466,7 +469,7 @@ function trimState(s) {
     if (!x.date) x.date = new Date().toISOString().slice(0, 10);
   });
   clean.services.forEach((x) => { x.deliverables = arr(x.deliverables).map((t) => str(t).trim()).filter(Boolean); });
-  delete clean.viewer;
+  clean.viewer.models = arr(clean.viewer.models).filter((m) => m.file);
   return clean;
 }
 
@@ -758,7 +761,16 @@ function modelEditor(p) {
           text(m, 'title', 'Name shown on the tab', { max: 60 }),
           selectField(m, 'unit', 'Units used in this file', UNITS, 'Used to show the real size in mm. STL/STEP are usually mm; GLB is usually metres.'),
         ]),
-        el('button', { className: 'btn btn-ghost btn-small', type: 'button', text: `Edit hotspots (${m.hotspots.length})`, onclick: () => openHotspotEditor(m) }),
+        el('div', { className: 'list-item-actions' }, [
+          el('button', { className: 'btn btn-ghost btn-small', type: 'button', text: `Edit hotspots (${m.hotspots.length})`, onclick: () => openHotspotEditor(m) }),
+          fileButton('Replace file', '.glb,.stl,.obj,.fbx,.3mf,.ply,.step,.stp,.iges,.igs', async (files) => {
+            const old = m.file;
+            m.file = await uploadModel(files[0]);
+            const ext = modelFormat(m.file);
+            m.unit = ext === 'glb' ? 'm' : ext === 'fbx' ? 'cm' : 'mm';
+            if (old && pending.has(old)) pending.delete(old);
+          }),
+        ]),
       ],
     }),
     fileButton('Add 3D model file', '.glb,.stl,.obj,.fbx,.3mf,.ply,.step,.stp,.iges,.igs', async (files) => {
@@ -768,7 +780,7 @@ function modelEditor(p) {
         p.models.push({ title: f.name.replace(/\.[^.]+$/, '').slice(0, 60), file, unit: ext === 'glb' ? 'm' : ext === 'fbx' ? 'cm' : 'mm', hotspots: [] });
       }
     }, true),
-    el('p', { className: 'hint', text: 'GLB, STL, OBJ, FBX, 3MF, PLY, STEP or IGES, up to 50 MB each. Everything on the website is public, so never upload final production files you want to keep private.' }),
+    el('p', { className: 'hint', text: 'GLB, STL, OBJ, FBX, 3MF, PLY, STEP or IGES, up to 50 MB each. For Android AR use an uncompressed .glb (no Draco/Meshopt). Everything on the website is public, so never upload final production files you want to keep private.' }),
   ]);
 }
 
@@ -920,6 +932,46 @@ const sections = [
         ];
       },
     })],
+  },
+  {
+    id: 'viewer', label: '3D Viewer',
+    intro: 'The "3D Viewer" section on the home page. Visitors can open their own files there, and the sample models below appear as "Or try a sample" buttons.',
+    render: () => {
+      const v = state.viewer;
+      return [
+        text(v, 'title', 'Section heading', { max: 60, placeholder: '3D Viewer' }),
+        text(v, 'intro', 'Short text under the heading', { multiline: true, max: 300 }),
+        el('h3', { className: 'group-title', text: 'Sample models' }),
+        listEditor({
+          items: v.models, max: v.models.length, addLabel: '',
+          itemLabel: (m, i) => str(m.title) || `Model ${i + 1}`,
+          create: () => ({}),
+          render: (m) => [
+            el('p', { className: 'hint', text: `File: ${str(m.file).split('/').pop()}` }),
+            el('div', { className: 'grid-2' }, [
+              text(m, 'title', 'Button name', { max: 60 }),
+              selectField(m, 'unit', 'Units used in this file', UNITS),
+            ]),
+            fileButton('Replace file', '.glb,.stl,.obj,.fbx,.3mf,.ply,.step,.stp,.iges,.igs', async (files) => {
+              const old = m.file;
+              m.file = await uploadModel(files[0]);
+              const ext = modelFormat(m.file);
+              m.unit = ext === 'glb' ? 'm' : ext === 'fbx' ? 'cm' : 'mm';
+              if (old && pending.has(old)) pending.delete(old);
+            }),
+          ],
+        }),
+        fileButton('Add sample model', '.glb,.stl,.obj,.fbx,.3mf,.ply,.step,.stp,.iges,.igs', async (files) => {
+          for (const f of files.slice(0, 6)) {
+            if (v.models.length >= 8) break;
+            const file = await uploadModel(f);
+            const ext = modelFormat(file);
+            v.models.push({ title: f.name.replace(/\.[^.]+$/, '').slice(0, 60), file, unit: ext === 'glb' ? 'm' : ext === 'fbx' ? 'cm' : 'mm' });
+          }
+        }, true),
+        el('p', { className: 'hint', text: 'Up to 8 models. Remove all to show only the "open your file" box. Everything on the website is public.' }),
+      ];
+    },
   },
   {
     id: 'industries', label: 'Who I Work With',
@@ -1102,7 +1154,7 @@ const sections = [
   },
 ];
 
-const ORDER = ['general', 'hero', 'categories', 'projects', 'industries', 'services', 'process', 'blog', 'faq', 'about', 'testimonials', 'contact', 'email'];
+const ORDER = ['general', 'hero', 'categories', 'projects', 'viewer', 'industries', 'services', 'process', 'blog', 'faq', 'about', 'testimonials', 'contact', 'email'];
 sections.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
 function renderErrors(errors) {

@@ -413,9 +413,8 @@ function setupViewer(box, cfg) {
 
   function updateAr() {
     if (!arBtn) return;
-    const m = current && !current.local ? current.model : null;
-    const androidOk = IS_ANDROID && m && /\.glb$/i.test(m.file || '');
-    arBtn.hidden = !(m && (IS_IOS_AR || androidOk));
+    // Shown for every hosted model; devices without AR get a short explanation when it is pressed.
+    arBtn.hidden = !(current && !current.local && current.model);
   }
 
   async function run(task, label) {
@@ -548,6 +547,14 @@ function setupViewer(box, cfg) {
   act('ar', async (b) => {
     const m = current && current.model;
     if (!m) return;
+    if (!IS_IOS_AR && !IS_ANDROID) {
+      showError('AR works on a phone. Open this page on your iPhone (Safari) or Android phone (Chrome) and tap "View in AR" to see the model in your room.');
+      return;
+    }
+    if (IS_ANDROID && !/\.glb$/i.test(m.file || '')) {
+      showError('AR on Android needs a GLB model. This model is available in AR on iPhone only.');
+      return;
+    }
     if (IS_IOS_AR) {
       b.disabled = true;
       try {

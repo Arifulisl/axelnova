@@ -330,8 +330,7 @@ function homePage(c) {
   const email = isValidEmail(contact.email) ? contact.email.trim() : '';
   const wa = digitsOnly(contact.whatsapp);
   const heroModel = modelEntry(root, { file: hero.model, unit: hero.modelUnit, title: 'Hero model' });
-  const samples = [...projects.flatMap((p) => arr(p.models).map((m) => modelEntry(root, m))), heroModel && { ...heroModel, title: 'Featured model' }].filter(Boolean)
-    .filter((m, i, a) => a.findIndex((x) => x.url === m.url) === i).slice(0, 4);
+  const samples = arr(c.viewer && c.viewer.models).map((m) => modelEntry(root, m)).filter(Boolean).slice(0, 8);
   const testimonials = arr(c.testimonials).filter((t) => t && str(t.quote));
   const types = arr(c.services).map((s) => str(s && s.title, 60)).filter(Boolean);
   const social = arr(c.social).map((s) => safeExternalUrl(s && s.url)).filter(Boolean);
@@ -415,8 +414,8 @@ ${header(c, root, true)}
   <section class="section" id="viewer" aria-labelledby="viewerTitle">
     <div class="container">
       ${sectionLabel('Interactive')}
-      <h2 class="h2" id="viewerTitle">3D Viewer</h2>
-      <p class="section-intro">Open your own 3D file right in the browser, from print-ready STL to CAD STEP files. Nothing is uploaded.</p>
+      <h2 class="h2" id="viewerTitle">${str(c.viewer && c.viewer.title, 60) || '3D Viewer'}</h2>
+      <p class="section-intro">${str(c.viewer && c.viewer.intro, 300) || 'Open your own 3D file right in the browser, from print-ready STL to CAD STEP files. Nothing is uploaded.'}</p>
       ${viewerBlock('viewerHome', { upload: true })}
     </div>
   </section>

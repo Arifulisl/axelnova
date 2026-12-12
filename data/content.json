@@ -7,13 +7,12 @@
     "url": "https://arifulisl.github.io/axelnova/",
     "title": "Axel Nova | 3D Print Design, CNC Relief & 3D Animation Studio",
     "description": "Axel Nova is a 3D design studio in Dhaka, Bangladesh: print-ready 3D models, CNC relief and mold design, ancient coin replicas, product visualization and 3D animation.",
-    "shareImage": "images/share-2d1ad91e.webp",
+    "shareImage": "images/ancient-coin-relief.webp",
     "footerText": "All rights reserved.",
     "googleVerification": "",
     "analytics": {
       "goatcounter": ""
-    },
-    "logoVersion": 1797079611693
+    }
   },
   "hero": {
     "badge": "3D Design Studio · Taking new projects",
@@ -23,8 +22,8 @@
     "subtitle": "Print-ready 3D models, CNC relief and mold design, product visuals and 3D animation for makers, gift brands and manufacturers.",
     "primaryButton": "See the Work",
     "secondaryButton": "Get a Quote",
-    "model": "models/untitled-c361f106.stl",
-    "modelUnit": "mm",
+    "model": "models/ancient-coin-relief.glb",
+    "modelUnit": "m",
     "stats": [
       {
         "value": "10+",
@@ -435,9 +434,9 @@
     "heading1": "Let's Build",
     "heading2": "Your Next",
     "heading3": "Project",
-    "email": "axelnovacreative@gmail.com",
+    "email": "arifulislamrifat3456@gmail.com",
     "location": "Dhaka, Bangladesh",
-    "whatsapp": "8801997670837",
+    "whatsapp": "8801880451437",
     "intro": "Tell me about your project: what you want to make, the size and the material. You will get a reply within 24 hours."
   },
   "social": [
@@ -459,8 +458,24 @@
     }
   ],
   "emailjs": {
-    "publicKey": "SALfIm-uH7nef8crE",
-    "serviceId": "service_njh20cn",
-    "templateId": "template_cpvmv4f"
+    "publicKey": "",
+    "serviceId": "",
+    "templateId": ""
+  },
+  "viewer": {
+    "title": "3D Viewer",
+    "intro": "Open your own 3D file right in the browser, from print-ready STL to CAD STEP files. Nothing is uploaded.",
+    "models": [
+      {
+        "title": "Coin relief (GLB)",
+        "file": "models/ancient-coin-relief.glb",
+        "unit": "m"
+      },
+      {
+        "title": "Hex container (STL)",
+        "file": "models/twisted-hex-container.stl",
+        "unit": "mm"
+      }
+    ]
   }
 }
