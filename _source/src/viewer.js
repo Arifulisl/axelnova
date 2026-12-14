@@ -154,7 +154,19 @@ export function createViewer(canvas, opts = {}) {
   key.shadow.bias = -0.0005;
   key.shadow.normalBias = 0.02;
   const rim = new DirectionalLight(0xaabbff, hero ? 1.4 : 0.8);
-  scene.add(key, key.target, rim, new HemisphereLight(0x8899ff, 0x221a10, 0.35));
+  // Soft light from below so the underside and the bottom of the model are never black.
+  const under = new DirectionalLight(0xfff2e0, 0.9);
+  under.position.set(0.3, -1, 0.5);
+  const sky = new HemisphereLight(0x8899ff, 0x6b5a48, 0.45);
+  scene.add(key, key.target, rim, under, sky);
+  const lightBase = [[key, key.intensity], [rim, rim.intensity], [under, under.intensity], [sky, sky.intensity]];
+  const envBase = 0.8;
+  function setLights(on) {
+    const k = on ? 1 : 0.12;
+    lightBase.forEach(([l, v]) => { l.intensity = v * k; });
+    scene.environmentIntensity = envBase * k;
+    renderOnce();
+  }
 
   const ground = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.35 }));
   ground.rotation.x = -Math.PI / 2;
@@ -176,6 +188,10 @@ export function createViewer(canvas, opts = {}) {
   }
 
   const pivot = new Group();
+  const tilt = new Group(); // orientation chosen by the site owner (used for the hero model)
+  tilt.rotation.order = 'YXZ';
+  if (opts.orientation) tilt.rotation.set(...['x', 'y', 'z'].map((a) => ((Number(opts.orientation[a]) || 0) * Math.PI) / 180));
+  pivot.add(tilt);
   scene.add(pivot);
   let model = null;
   let mixer = null;
@@ -280,7 +296,7 @@ export function createViewer(canvas, opts = {}) {
     camera.near = r / 100;
     camera.far = r * 100;
     const dist = (r / Math.sin((camera.fov * Math.PI) / 360)) * (hero ? 1.05 : 1.15);
-    const dir = new Vector3(0.55, 0.5, 0.8).normalize();
+    const dir = new Vector3(0.55, hero ? 0.2 : 0.5, 0.8).normalize();
     camera.position.copy(sphere.center).addScaledVector(dir, dist);
     controls.target.copy(sphere.center);
     controls.minDistance = r * 0.15;
@@ -300,14 +316,14 @@ export function createViewer(canvas, opts = {}) {
   }
 
   function setModel(object, animations = []) {
-    if (model) { pivot.remove(model); disposeObject(model); }
+    if (model) { tilt.remove(model); disposeObject(model); }
     if (mixer) { mixer.stopAllAction(); mixer = null; }
     model = object;
     if (Z_UP.has(format)) model.rotation.x = -Math.PI / 2;
     model.traverse((n) => {
       if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
     });
-    pivot.add(model);
+    tilt.add(model);
     frameModel();
     if (animations && animations.length) {
       mixer = new AnimationMixer(model);
@@ -493,6 +509,11 @@ export function createViewer(canvas, opts = {}) {
     setAutoRotate(on) { controls.autoRotate = Boolean(on); },
     reset() { controls.reset(); },
     setMode(m) { mode = ['clay', 'wireframe'].includes(m) ? m : 'standard'; applyMode(); renderOnce(); },
+    setLights,
+    setOrientation(o) {
+      tilt.rotation.set(...['x', 'y', 'z'].map((a) => (((o && Number(o[a])) || 0) * Math.PI) / 180));
+      if (model) { frameModel(); renderOnce(); }
+    },
     setBackground(b) { if (!hero) { scene.background = backgrounds[b] || backgrounds.dark; renderOnce(); } },
     setUnit(u) { if (UNIT_TO_MM[u]) unit = u; },
     getDimensions,
@@ -500,7 +521,7 @@ export function createViewer(canvas, opts = {}) {
     setPicking(handler) { pickHandler = typeof handler === 'function' ? handler : null; canvas.classList.toggle('is-picking', Boolean(pickHandler)); },
     resize,
     dispose() {
-      if (model) { pivot.remove(model); disposeObject(model); model = null; }
+      if (model) { tilt.remove(model); disposeObject(model); model = null; }
       renderer.setAnimationLoop(null);
       renderer.dispose();
       renderer.forceContextLoss();

@@ -521,6 +521,12 @@ function setupViewer(box, cfg) {
     box.classList.toggle('is-light', light);
     if (viewer) viewer.setBackground(light ? 'light' : 'dark');
   });
+  act('light', (b) => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('chip-active', on);
+    if (viewer) viewer.setLights(on);
+  });
   act('reset', () => { if (viewer) viewer.reset(); });
   act('shot', () => {
     if (!viewer || !viewer.hasModel()) return;
@@ -608,7 +614,7 @@ function setupHeroModel() {
   const start = async () => {
     try {
       const mod = await engine();
-      const v = mod.createViewer(canvas, { base: ROOT, hero: true });
+      const v = mod.createViewer(canvas, { base: ROOT, hero: true, orientation: m.orientation });
       v.setAutoRotate(!reducedMotion);
       await v.loadUrl(m.url, { unit: m.unit });
       canvas.closest('.hero-visual').classList.add('has-model');

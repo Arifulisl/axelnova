@@ -2,7 +2,16 @@
 
 এই ফোল্ডারে আছে পুরো ওয়েবসাইট (English), admin panel, logo/favicon, আর ঠিকমতো কাজ করা EmailJS contact form।
 
-## ১. GitHub-এ আপলোড
+## ০. নতুন version আপলোড করলে সেটিং হারিয়ে যায় কেন, আর কী করবে
+
+তোমার সব সেটিং, ছবি ও লেখা থাকে `data/content.json`, `images/`, `models/` এবং admin-এর তৈরি করা পেজগুলোতে (`index.html`, `projects/`, `blog/`, `404.html`, `sitemap.xml`, logo/icon)। পুরো zip আবার আপলোড করলে এগুলো sample দিয়ে বদলে যায়।
+
+**নিয়ম:**
+1. প্রথমবার ছাড়া কখনো পুরো zip আপলোড করবে না। আমি আলাদা **`axelnova-update.zip`** দেব, তাতে শুধু code আছে (`assets/`, `admin/`, `_source/`)। তোমার সেটিং ওতে নেই।
+2. Update zip-এর ফাইলগুলো GitHub-এ আপলোড করো (পুরনো একই নামের ফাইল বদলে যাবে)।
+3. এরপর **Admin → Sign in → Publish changes** চাপো। এতে তোমার আসল সেটিং দিয়ে সব পেজ নতুন code অনুযায়ী আবার তৈরি হয়। (কিছু না বদলালেও Publish চাপতে হবে।)
+
+## ১. GitHub-এ আপলোড (শুধু প্রথমবার)
 
 1. `axelnova` repository খোলো। পুরনো `index.html` ফাইলটা মুছে দাও।
 2. **Add file → Upload files**-এ যাও। এই zip-এর **ভেতরের সব ফাইল ও ফোল্ডার** টেনে এনে ছাড়ো। `index.html` যেন repo-র একদম root-এ থাকে।

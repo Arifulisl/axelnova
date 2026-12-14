@@ -269,6 +269,7 @@ function viewerBlock(id, { upload = false, title = '' } = {}) {
         <button class="chip" type="button" data-mode="wireframe" aria-pressed="false">Wireframe</button>
       </div>
       <button class="chip chip-active" type="button" data-action="rotate" aria-pressed="true">⟳ Rotate</button>
+      <button class="chip chip-active" type="button" data-action="light" aria-pressed="true">💡 Light</button>
       <button class="chip" type="button" data-action="bg" aria-pressed="false">◐ Light</button>
       <button class="chip" type="button" data-action="reset">↺ Reset</button>
     </div>
@@ -330,6 +331,10 @@ function homePage(c) {
   const email = isValidEmail(contact.email) ? contact.email.trim() : '';
   const wa = digitsOnly(contact.whatsapp);
   const heroModel = modelEntry(root, { file: hero.model, unit: hero.modelUnit, title: 'Hero model' });
+  if (heroModel) {
+    const o = hero.orientation || {};
+    heroModel.orientation = { x: clampNumber(o.x, -180, 180, 0), y: clampNumber(o.y, -180, 180, 0), z: clampNumber(o.z, -180, 180, 0) };
+  }
   const samples = arr(c.viewer && c.viewer.models).map((m) => modelEntry(root, m)).filter(Boolean).slice(0, 8);
   const testimonials = arr(c.testimonials).filter((t) => t && str(t.quote));
   const types = arr(c.services).map((s) => str(s && s.title, 60)).filter(Boolean);

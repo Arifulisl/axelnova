@@ -103,3 +103,8 @@ input[type="date"].input{color-scheme:dark}
 .hotspot-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .hotspot{position:absolute;top:0;left:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid #fff;background:#b8ff4f;color:#000;font-weight:800;font-size:12px;pointer-events:none}
 .hotspot.is-hidden{opacity:0}
+
+.angle-row{display:grid;grid-template-columns:150px minmax(0,1fr) 84px;gap:12px;align-items:center;margin:10px 0}
+.angle-label{font-size:13px;color:#a3a3a3}
+.angle-row input[type=range]{width:100%;accent-color:#b8ff4f}
+@media (max-width:560px){.angle-row{grid-template-columns:minmax(0,1fr) 84px}.angle-label{grid-column:1/-1}}

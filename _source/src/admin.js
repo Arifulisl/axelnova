@@ -189,6 +189,7 @@ function normalize(c) {
   o.site = obj(o.site); o.hero = obj(o.hero); o.about = obj(o.about); o.contact = obj(o.contact); o.emailjs = obj(o.emailjs);
   o.site.analytics = obj(o.site.analytics);
   o.hero.stats = arr(o.hero.stats);
+  o.hero.orientation = { x: 0, y: 0, z: 0, ...obj(o.hero.orientation) };
   o.categories = arr(o.categories).map((k) => ({ id: '', label: '', ...obj(k) }));
   o.projects = arr(o.projects).map((p0) => {
     const p = obj(p0);
@@ -448,6 +449,7 @@ function trimState(s) {
   };
   trimStrings(clean);
   clean.version = 2;
+  for (const a of ['x', 'y', 'z']) clean.hero.orientation[a] = Math.round(Math.min(180, Math.max(-180, Number(clean.hero.orientation[a]) || 0)));
   clean.contact.whatsapp = digitsOnly(clean.contact.whatsapp);
   clean.about.skills.forEach((k) => { k.level = Math.round(Math.min(100, Math.max(0, Number(k.level) || 0))); });
   const cats = new Set();
@@ -538,6 +540,7 @@ async function publish() {
       entries.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
     }
     for (const path of removed) entries.push({ path, mode: '100644', type: 'blob', sha: null });
+    if (!entries.length) { toast('Everything is already up to date. Nothing to publish.', 'success'); return; }
 
     const newTree = await gh(`${repoPath()}/git/trees`, { method: 'POST', body: { base_tree: headCommit.tree.sha, tree: entries } });
     const commit = await gh(`${repoPath()}/git/commits`, {
@@ -748,6 +751,52 @@ async function openHotspotEditor(model) {
   }
 }
 
+
+async function openHeroAngle(h) {
+  const dlg = el('dialog', { className: 'hs-dialog', 'aria-label': 'Hero model angle' });
+  const canvas = el('canvas', { className: 'hs-canvas', role: 'img', 'aria-label': 'Hero model preview' });
+  const stage = el('div', { className: 'hs-stage' }, [canvas]);
+  const status = el('p', { className: 'hint', text: 'Loading the model…' });
+  const o = h.orientation;
+  let viewer = null;
+  const rows = [['x', 'Tilt forward / back'], ['y', 'Turn left / right'], ['z', 'Lean sideways']].map(([a, label]) => {
+    const range = el('input', { type: 'range', min: '-180', max: '180', step: '1', value: String(o[a] || 0), 'aria-label': label });
+    const num = el('input', { type: 'number', className: 'input', min: '-180', max: '180', step: '1', value: String(o[a] || 0), 'aria-label': `${label} in degrees` });
+    const set = (v) => {
+      const n = Math.max(-180, Math.min(180, Math.round(Number(v) || 0)));
+      o[a] = n; range.value = String(n); num.value = String(n);
+      if (viewer) viewer.setOrientation(o);
+      markDirty();
+    };
+    range.addEventListener('input', () => set(range.value));
+    num.addEventListener('change', () => set(num.value));
+    return el('div', { className: 'angle-row' }, [el('span', { className: 'angle-label', text: label }), range, num]);
+  });
+  const reset = () => { ['x', 'y', 'z'].forEach((a) => { o[a] = 0; }); rows.forEach((r) => { r.querySelectorAll('input').forEach((i) => { i.value = '0'; }); }); if (viewer) viewer.setOrientation(o); markDirty(); };
+  dlg.append(
+    el('div', { className: 'hs-head' }, [
+      el('h3', { text: 'Hero model angle' }),
+      el('button', { className: 'btn btn-primary btn-small', type: 'button', text: 'Done', onclick: () => dlg.close() }),
+    ]),
+    el('p', { className: 'hint', text: 'Move the sliders until the model looks right. On the real page the model keeps slowly turning around, so choose how it stands. Remember to press "Publish changes".' }),
+    stage, status, ...rows,
+    el('button', { className: 'btn btn-ghost btn-small', type: 'button', text: 'Reset angle', onclick: reset }),
+  );
+  dlg.addEventListener('close', () => { if (viewer) viewer.dispose(); dlg.remove(); renderSection(currentSection); });
+  document.body.append(dlg);
+  dlg.showModal();
+  try {
+    const mod = await import('./viewer.js');
+    viewer = mod.createViewer(canvas, { base: '../', hero: true, orientation: o });
+    const url = pending.has(h.model) ? pending.get(h.model).url : `../${safeAssetPath(h.model) || ''}`;
+    await viewer.loadUrl(url, { format: modelFormat(h.model), unit: h.modelUnit });
+    viewer.setAutoRotate(false);
+    status.textContent = '';
+  } catch (err) {
+    status.textContent = (err && err.userMessage) || 'The model could not be shown.';
+  }
+}
+
 function modelEditor(p) {
   return el('div', { className: 'group' }, [
     el('p', { className: 'field-label', text: '3D models (visitors can rotate them on the project page)' }),
@@ -855,6 +904,7 @@ const sections = [
           h.model ? el('button', { className: 'btn btn-danger btn-small', type: 'button', text: 'Remove model', onclick: () => { if (pending.has(h.model)) pending.delete(h.model); h.model = ''; markDirty(); renderSection(currentSection); } }) : null,
         ]),
         h.model ? selectField(h, 'modelUnit', 'Units used in this file', UNITS) : null,
+        h.model ? el('button', { className: 'btn btn-ghost btn-small', type: 'button', text: 'Adjust model angle (preview)', onclick: () => openHeroAngle(h) }) : null,
         el('p', { className: 'hint', text: 'Keep it small (under 5 MB) so the home page stays fast. Phones and slow connections skip loading it automatically.' }),
         el('h3', { className: 'group-title', text: 'Numbers' }),
         listEditor({
