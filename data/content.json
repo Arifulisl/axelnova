@@ -38,7 +38,12 @@
         "value": "100%",
         "label": "Print-ready files"
       }
-    ]
+    ],
+    "orientation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
   },
   "categories": [
     {
