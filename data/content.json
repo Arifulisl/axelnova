@@ -474,8 +474,8 @@
     "models": [
       {
         "title": "Coin relief (GLB)",
-        "file": "models/untitled-a37f6e76.glb",
-        "unit": "mm"
+        "file": "models/untitled-2fbd5fee.glb",
+        "unit": "m"
       },
       {
         "title": "Hex container (STL)",
